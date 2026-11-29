@@ -63,7 +63,7 @@ function build(el, D, BLD, CM, RT, S, BT, TV){
   el.appendChild(renderer.domElement);
   const scene = new T.Scene(), sc = c => new T.Color(c).convertSRGBToLinear();
   const cam = new T.PerspectiveCamera(38, 1, 5, 40000);
-  const ctl = new T.OrbitControls(cam, renderer.domElement); ctl.enableDamping = true; ctl.maxPolarAngle = 1.35; ctl.minDistance = 150; ctl.maxDistance = 14000;
+  const ctl = new T.OrbitControls(cam, renderer.domElement); ctl.enableDamping = true; ctl.maxPolarAngle = 1.35; ctl.minDistance = 60; ctl.maxDistance = 14000;
   ctl.autoRotate = true; ctl.autoRotateSpeed = .35;
   // חוזה האינטראקציה המשותף: אותן פעולות עכבר, מגע ומקלדת כמו בכל מפה בשתי האפליקציות
   const stdUI = S ? S.applyOrbit(ctl, cam, renderer.domElement, T, { reset:() => home(), clear:() => { const b = document.getElementById('cityHome'); if(b) b.click(); } }) : null;
@@ -110,13 +110,13 @@ function build(el, D, BLD, CM, RT, S, BT, TV){
   /* מבנים קיימים (geo/bld/all.json, ה-GIS העירוני). גובה סמלי לפי שטח. מה שבתוך נפחי התוכניות מוצג רק במצב "קיים" */
   const PM = window.PlanModel, foot = [];
   items.forEach(it => it.fs.forEach(f => foot.push(f.r.map(xy))));
-  const modelOf = {}, modelG = new T.Group(); scene.add(modelG);
+  const modelOf = {}, modelByTik = {}, modelG = new T.Group(); scene.add(modelG);
   if(CM && CM.models) items.forEach(it => { const bl = CM.models[String(it.p.tik)]; if(!bl || !bl.length || modelOf[it.p.tik]) return; modelOf[it.p.tik] = true; it.model = true;
     const mat = [new T.MeshStandardMaterial({ color:sc('#efeae0'), roughness:.8 }), new T.MeshStandardMaterial({ color:sc('#efeae0'), roughness:.7, map:winTex, emissive:new T.Color(0xffc27a), emissiveMap:winNight, emissiveIntensity:0 })];
-    mats['model' + it.p.tik] = mat;
+    mats['model' + it.p.tik] = mat; const mg = new T.Group(); modelG.add(mg); modelByTik[it.p.tik] = mg;
     bl.forEach(b => b.s.forEach(([r, y0, y1]) => { const pts = r.map(xy); foot.push(pts);
       const g = new T.ExtrudeGeometry(new T.Shape(pts.map(q => new T.Vector2(q[0], q[1]))), { depth:Math.max(.5, y1 - y0), bevelEnabled:false }); g.rotateX(-Math.PI/2); g.translate(0, y0, 0);
-      const m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = true; modelG.add(m); modelG.add(new T.LineSegments(new T.EdgesGeometry(g, 30), edgeM)); })); });
+      const m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = true; mg.add(m); mg.add(new T.LineSegments(new T.EdgesGeometry(g, 30), edgeM)); })); });
   const inPoly = (x, y, r) => { let c = false; for(let i = 0, j = r.length-1; i < r.length; j = i++){ const a = r[i], b = r[j]; if((a[1] > y) !== (b[1] > y) && x < (b[0]-a[0])*(y-a[1])/(b[1]-a[1]) + a[0]) c = !c; } return c; };
   const boxOf = r => { const X = r.map(q => q[0]), Y = r.map(q => q[1]); return [Math.min(...X) - 12, Math.min(...Y) - 12, Math.max(...X) + 12, Math.max(...Y) + 12]; };
   const fbox = foot.map(boxOf);
@@ -204,7 +204,15 @@ function build(el, D, BLD, CM, RT, S, BT, TV){
     if(rnMesh.P) rnMesh.P.material = m === 'exist' ? M.ghost : m === 'plan' ? M.useP : M.planGray;
     if(rnMesh.U) rnMesh.U.material = m === 'exist' ? M.ghost : pub ? M.pubNew : m === 'plan' ? M.useA : M.real;
     Object.values(rnMesh).forEach(x => { x.castShadow = m !== 'exist' && x.material !== M.planGray && x.material !== M.pubNew; });
+    if(only){   // "רק התוכנית": שאר העיר כרקע שקוף, והתוכנית במצב שנבחר (מצב תוכנית בדף הכניסה)
+      const mine = new Set(meshesOf.get(only) || []);
+      meshesOf.forEach(ms => ms.forEach(x => { if(!mine.has(x) && bpMats.get(x)){ x.material = M.ghost; x.castShadow = false; } }));
+      Object.values(rnMesh).forEach(x => { x.material = M.ghost; x.castShadow = false; });
+      Object.entries(modelByTik).forEach(([k, g]) => { g.visible = String(k) === String(only.p.tik); });
+    } else Object.values(modelByTik).forEach(g => { g.visible = true; });
   }
+  let only = null;
+  function isolate(it){ only = it || null; setMode(mode); return !!only; }
   function setPublic(on){ pub = !!on; setMode(mode); return pub; }
   // סמן לתוכנית שנבחרה
   const ring = new T.Mesh(new T.RingGeometry(1, 1.035, 96), new T.MeshBasicMaterial({ color:0x111111, side:T.DoubleSide, transparent:true, opacity:.85 })); ring.rotation.x = -Math.PI/2; ring.position.y = 1; ring.visible = false; scene.add(ring);
@@ -252,6 +260,13 @@ function build(el, D, BLD, CM, RT, S, BT, TV){
     fly = { t:performance.now(), a:ctl.target.clone(), b, pa:cam.position.clone(), pb };
     ring.position.set(b.x, 1.2, b.z); const s = Math.max(90, (it.span || 120)*.75); ring.scale.set(s, s, s); ring.visible = true;
   }
+  function zoom(it){   // מצב תוכנית: אותה מפה, קרוב יותר ובזווית נמוכה יותר
+    if(!it || !it.c) return;
+    const b = new T.Vector3(it.c[0], it.h*.25, -it.c[1]), d = Math.max(200, it.h*2.6, (it.span || 0)*1.15);
+    const dirv = cam.position.clone().sub(ctl.target).setY(0).normalize();
+    fly = { t:performance.now(), a:ctl.target.clone(), b, pa:cam.position.clone(), pb:b.clone().addScaledVector(dirv, d*.85).setY(it.h*.25 + d*.42) };
+    ring.position.set(it.c[0], 1.2, -it.c[1]); const s = Math.max(60, (it.span || 120)*.62); ring.scale.set(s, s, s); ring.visible = true;
+  }
   function home(){ ring.visible = false; fly = { t:performance.now(), a:ctl.target.clone(), b:new T.Vector3(cx, 0, -cy), pa:cam.position.clone(), pb:new T.Vector3(cx + span*.2, span*.27, -cy + span*.36) }; }
   /** תמונה קטנה של הנפחים של תוכנית: אותה סצנה, בצהרי יוני */
   function thumb(it){
@@ -270,7 +285,7 @@ function build(el, D, BLD, CM, RT, S, BT, TV){
   let thumbR = null;
   items.forEach(it => { it.span = spanOf(it, xy); });
   setMode('build');
-  return { items, focus, home, thumb, setMode, setPublic, get mode(){ return mode; }, get pub(){ return pub; }, exists:exCount, renewal:{ shown:rnCount, replaced:rnSkip, plans:RT ? RT.plans.length : 0 },
+  return { items, focus, zoom, isolate, get only(){ return only; }, home, thumb, setMode, setPublic, get mode(){ return mode; }, get pub(){ return pub; }, exists:exCount, renewal:{ shown:rnCount, replaced:rnSkip, plans:RT ? RT.plans.length : 0 },
     pause(on){ if(on && !paused){ paused = true; pauseAt = performance.now(); } else if(!on && paused){ t0 += performance.now() - pauseAt; paused = false; } return paused; },
     get paused(){ return paused; }, setAuto(on){ ctl.autoRotate = on; },
     setHour(h){ const now = performance.now(); t0 = now - (h - H0)/(H1 - H0)*DAY_S*1000; if(paused) pauseAt = now; },   // לבדיקה ולצילום
@@ -439,11 +454,41 @@ async function open(){
     if(window.planStreetName) window.planStreetName(p).then(ch => { const q = b.querySelector('.cy-name'); if(ch && q && sel === i) q.textContent = window.projName(p); });
     purposeOf(p).then(t => { const q = b.querySelector('.cy-purpose'); if(q && sel === i && t) q.textContent = 'מטרת התב"ע: ' + t; }); };
   const enter = id => { close(); setTimeout(() => { try{ openProject(id); }catch(err){} }, 60); };   // תוכנית עם מודל נפתחת במודל: תוכנית בינוי, כל השכבות
-  track.addEventListener('mouseover', e => { const c = e.target.closest('.cy-card'); if(c) pick(+c.dataset.i); });
+  track.addEventListener('mouseover', e => { const c = e.target.closest('.cy-card'); if(c && cur < 0) pick(+c.dataset.i); });
   // התג "מודל" בכרטיס: המודל של תוכנית הבינוי הוא חלק מהמודל התאום של העיר. לחיצה עליו מציגה אותו כאן, במצב "אחרי", בלי לצאת
-  track.onclick = e => { const c = e.target.closest('.cy-card'); if(!c) return; const x = it[+c.dataset.i];
-    if(e.target.closest('.cy-tag-model')){ showMode('build'); sel = -1; pick(+c.dataset.i); return; }
-    enter(x.p.id); };
+  track.onclick = e => { const c = e.target.closest('.cy-card'); if(!c) return;
+    if(e.target.closest('.cy-tag-model')) showMode('build');
+    planPage(+c.dataset.i); };
+  /* דף התוכנית בתוך המודל התאום (ענת, 29.11.2026: "ייפתח מיד התיק, ובדף הראשון ההדמיה שלו. אותה מפה, אותם פרויקטים, רק בזום אין"):
+     לחיצה על כרטיס מתקרבת לתוכנית באותה סצנה, ופותחת את הדף הראשון של התיק: ההדמיה, העובדות, והאפשרויות של התוכנית הזו.
+     המודל המפורט (כשיש) והתיק המלא נפתחים משם. #city=<מספר>&plan פותח ישר לדף */
+  let cur = -1;
+  const planOrder = order.map(x => it.indexOf(x)).filter(i => it[i].c || it[i].render);
+  const hasModel = x => !!(window.LAYER_SETS && window.LAYER_SETS[String(x.p.tik)]);
+  function planPage(i){
+    const x = it[i], p = x.p; cur = i; sel = i; ov.classList.add('cy-plan'); ov.querySelector('.cy-info')?.remove();
+    track.querySelectorAll('.cy-card').forEach(c => c.classList.toggle('on', +c.dataset.i === i));
+    st.setAuto(false); if(x.c) st.zoom(x); if(st.only) st.isolate(x);
+    const img = x.render || x.thumb || (x.c ? (x.thumb = st.thumb(x)) : ''), k = planOrder.indexOf(i);
+    let f = ov.querySelector('.cy-file'); if(!f){ f = document.createElement('section'); f.className = 'cy-file'; f.setAttribute('aria-label', 'דף התוכנית'); ov.appendChild(f); }
+    f.innerHTML = `<div class="cy-fnav"><button class="cy-ghost" data-pp="-1" title="התוכנית הקודמת"${k <= 0 ? ' disabled' : ''}>›</button><small>${k + 1} מתוך ${planOrder.length}</small><button class="cy-ghost" data-pp="1" title="התוכנית הבאה"${k >= planOrder.length - 1 ? ' disabled' : ''}>‹</button><button class="cy-ghost cy-x" data-pp="home" title="חזרה לכל העיר">כל העיר</button></div>
+      <div class="cy-name">${H(window.projName ? window.projName(p) : p.planNum)}</div>
+      <div><small>${H(stLabel(p))}${hasModel(x) ? ' · יש מודל מפורט' : ''}</small></div>
+      ${img ? `<figure class="cy-fig"><img src="${H(img)}" alt="ההדמיה של ${H(p.planNum)}"><figcaption>${x.render ? 'ההדמיה מתוך חומרי התוכנית שהוגשו לעירייה' : 'הנפח במודל התאום (הערכה לפי התב"ע)'}</figcaption></figure>` : ''}
+      <p class="cy-say">${H(sentence(x) || (x.fs.length ? '' : !x.c ? 'אין עדיין מיקום על המפה.' : 'בלי נפח במקור. מוצג המגרש בלבד.'))}</p><p class="cy-say cy-purpose"></p>
+      <div class="cy-row"><button class="cy-ghost" data-pp="only" aria-pressed="${!!st.only}" title="שאר העיר כרקע שקוף, והתוכנית לבד">רק התוכנית</button><button class="cy-ghost" data-share="${i}">שיתוף</button></div>
+      <div class="cy-row">${hasModel(x) ? `<button class="cy-go" data-pp="model" title="המודל של תוכנית הבינוי: שכבות, הליכה והדמיה">המודל המפורט</button>` : ''}<button class="${hasModel(x) ? 'cy-ghost' : 'cy-go'}" data-pp="file" title="כרטיס התוכנית וחוות הדעת">התיק המלא</button></div>`;
+    try{ history.replaceState(null, '', '#city=' + pnum(p) + '&plan'); }catch(e){}
+    if(window.planStreetName) window.planStreetName(p).then(ch => { const q = f.querySelector('.cy-name'); if(ch && q && cur === i) q.textContent = window.projName(p); });
+    purposeOf(p).then(t => { const q = f.querySelector('.cy-purpose'); if(q && cur === i && t) q.textContent = 'מטרת התב"ע: ' + t; });
+  }
+  function leavePlan(){ cur = -1; ov.classList.remove('cy-plan'); ov.querySelector('.cy-file')?.remove(); if(st.only) st.isolate(null); st.setAuto(true); }
+  ov.addEventListener('click', e => { const b = e.target.closest('[data-pp]'); if(!b || cur < 0) return; const a = b.dataset.pp, x = it[cur];
+    if(a === 'home'){ leavePlan(); ov.querySelector('#cityHome').click(); }
+    else if(a === 'only'){ b.setAttribute('aria-pressed', st.isolate(st.only ? null : x)); }
+    else if(a === 'model'){ close(); setTimeout(() => { try{ openProject(x.p.id); }catch(err){} }, 60); }
+    else if(a === 'file'){ close(); setTimeout(() => { try{ openProject(x.p.id, true); }catch(err){} }, 60); }
+    else { const k = planOrder.indexOf(cur) + (+a); if(planOrder[k] != null) planPage(planOrder[k]); } });
   ov.addEventListener('click', e => { const sh = e.target.closest('[data-share]'); if(sh){ share(it[+sh.dataset.share], sh); return; } const b = e.target.closest('[data-enter]'); if(b) enter(+b.dataset.enter); });
   const showMode = k => { st.setMode(k); ov.querySelectorAll('#cityModes button').forEach(x => x.classList.toggle('on', x.dataset.mode === k)); legend(); };
   ov.querySelector('#cityModes').onclick = e => { const b = e.target.closest('[data-mode]'); if(b) showMode(b.dataset.mode); };
@@ -451,8 +496,8 @@ async function open(){
   strip.addEventListener('wheel', e => { pos += e.deltaY || e.deltaX; e.preventDefault(); }, { passive:false });
   ov.querySelector('#cityPause').onclick = e => { const p = st.pause(!st.paused); e.target.textContent = p ? 'המשך' : 'עצירה'; };
   ov.querySelector('#cityShare').onclick = e => share(null, e.target);
-  const want = ((location.hash.match(/^#city=(\d+)/) || [])[1]); if(want){ const k = it.findIndex(x => pnum(x.p) === want); if(k >= 0) pick(k); }
-  ov.querySelector('#cityHome').onclick = () => { try{ history.replaceState(null, '', '#city'); }catch(e){} sel = -1; st.home(); ov.querySelector('.cy-info')?.remove(); track.querySelectorAll('.cy-card.on').forEach(c => c.classList.remove('on')); };
+  const want = ((location.hash.match(/^#city=(\d+)/) || [])[1]); if(want){ const k = it.findIndex(x => pnum(x.p) === want); if(k >= 0){ if(/&plan\b/.test(location.hash)) planPage(k); else pick(k); } }
+  ov.querySelector('#cityHome').onclick = () => { if(cur >= 0) leavePlan(); try{ history.replaceState(null, '', '#city'); }catch(e){} sel = -1; st.home(); ov.querySelector('.cy-info')?.remove(); track.querySelectorAll('.cy-card.on').forEach(c => c.classList.remove('on')); };
   const roll = now => { if(!document.getElementById('cityIntro')) return; requestAnimationFrame(roll);
     const dt = now - last; last = now; if(!hover && !st.paused) pos += dt*.03;
     const max = Math.max(0, track.scrollWidth - strip.clientWidth); pos = Math.max(0, Math.min(max, pos)); track.style.transform = `translateX(${-pos}px)`; };   // בלי לולאה: נעצרת בתוכנית הראשונה
@@ -460,7 +505,7 @@ async function open(){
   document.addEventListener('keydown', esc);
 }
 const MODES = [['exist', 'היום', 'המבנים הקיימים בעיר (GIS עירוני, גובה סמלי). מה שמתוכנן מופיע שקוף מאוד'], ['plan', 'מתוכנן', 'כל נפחי התב"ע ותוכניות הבינוי בצבע הייעוד, לפי מקרא התשריטים. הערכה'], ['build', 'אחרי', 'המחשה: המבנים המאושרים ותוכניות הבינוי עם חזיתות. מה שעוד בתכנון באפור שקוף']];
-function esc(e){ if(e.key === 'Escape') close(); }
+function esc(e){ if(e.key !== 'Escape') return; const ov = document.getElementById('cityIntro'); if(ov && ov.classList.contains('cy-plan')){ ov.querySelector('[data-pp="home"]')?.click(); return; } close(); }
 function close(){
   const ov = document.getElementById('cityIntro'); if(!ov) return;
   document.removeEventListener('keydown', esc);
@@ -472,8 +517,8 @@ window.openCity = open; window.closeCity = close;
 function boot(){
   let skip = false; try{ skip = localStorage.getItem('ashdod_skip_city') === '1' || /[?&]nocity\b/.test(location.search); }catch(e){}
   const h = (location.hash || '').replace('#', '');
-  if(/^city(=\d+)?$/.test(h) || (!h && !skip)) setTimeout(open, 50);
-  window.addEventListener('hashchange', () => { if(/^#city(=\d+)?$/.test(location.hash)) open(); });
+  if(/^city(=\d+(&plan)?)?$/.test(h) || (!h && !skip)) setTimeout(open, 50);
+  window.addEventListener('hashchange', () => { if(/^#city(=\d+(&plan)?)?$/.test(location.hash)) open(); });
 }
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
