@@ -41,8 +41,18 @@ srv.listen(0, async () => {
     await pg.$eval('#cityIntro .cy-card', e => e.dispatchEvent(new MouseEvent('mouseover', { bubbles:true }))); await pg.waitForTimeout(1800);
     ok(await pg.$('#cityIntro .cy-info'), `${vp.tag}: ריחוף על כרטיס מתמקד בתוכנית`);
     if(shots) await pg.screenshot({ path:path.join(shots, `city-${vp.tag}-c.png`) });
-    await pg.$eval('#cityIntro .cy-card', e => e.click()); await pg.waitForTimeout(800);
-    ok(!(await pg.$('#cityIntro')), `${vp.tag}: לחיצה על כרטיס נכנסת לתוכנית`);
+    // לחיצה על כרטיס: דף התוכנית בתוך המודל התאום (זום אין), עם ההדמיה בדף הראשון, ואז התיק המלא
+    await pg.$eval('#cityIntro .cy-card', e => e.click()); await pg.waitForTimeout(2000);
+    const pf = await pg.evaluate(() => { const f = document.querySelector('#cityIntro .cy-file'); return f && { plan:document.getElementById('cityIntro').classList.contains('cy-plan'), img:!!f.querySelector('.cy-fig img'), name:f.querySelector('.cy-name').textContent, hash:location.hash, strip:getComputedStyle(document.getElementById('cityStrip')).display }; });
+    ok(pf && pf.plan && pf.img && /&plan$/.test(pf.hash) && pf.strip === 'none', `${vp.tag}: לחיצה על כרטיס פותחת את דף התוכנית במודל התאום, עם ההדמיה (${pf && pf.name})`);
+    if(shots) await pg.screenshot({ path:path.join(shots, `city-${vp.tag}-plan.png`) });
+    await pg.$eval('#cityIntro [data-pp="only"]', e => e.click()); await pg.waitForTimeout(500);
+    ok(await pg.evaluate(() => !!window._city.only), `${vp.tag}: "רק התוכנית" מבודד אותה`);
+    if(shots) await pg.screenshot({ path:path.join(shots, `city-${vp.tag}-only.png`) });
+    await pg.$eval('#cityIntro [data-pp="1"]', e => e.click()); await pg.waitForTimeout(800);
+    ok(await pg.evaluate(() => !!document.querySelector('#cityIntro .cy-file') && document.querySelector('#cityIntro .cy-fnav small').textContent.startsWith('2 ')), `${vp.tag}: הבאה עוברת לתוכנית הבאה`);
+    await pg.$eval('#cityIntro [data-pp="file"]', e => e.click()); await pg.waitForTimeout(800);
+    ok(!(await pg.$('#cityIntro')), `${vp.tag}: "התיק המלא" נכנס לתיק`);
     // קישור ישיר לתוכנית, משפט ציבורי, שיתוף, ובלי פרטים פנימיים
     await pg.goto(`http://localhost:${port}/index.html#city=1913`); await pg.waitForSelector('#cityIntro .cy-info', { timeout:40000 }).catch(() => {});
     await pg.waitForTimeout(800);

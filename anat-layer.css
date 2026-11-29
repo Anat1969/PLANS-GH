@@ -550,3 +550,18 @@ body.city-open{overflow:hidden}
 .nw-sc{margin:6px 0 0;font-size:13.5px;color:#444}
 details.nw-sc summary{cursor:pointer}
 details.nw-sc ul{margin:6px 0;padding-inline-start:18px}
+
+/* דף התוכנית בתוך המודל התאום (29.11.2026): אותה מפה, בזום אין. הקרוסלה מוסתרת, והדף הראשון של התיק בצד */
+#cityIntro.cy-plan .cy-strip{display:none}
+#cityIntro.cy-plan .cy-legend{bottom:16px}
+.cy-file{position:absolute;top:84px;inset-inline-start:16px;max-height:calc(100% - 140px);width:min(380px,calc(100% - 32px));background:#fffffff2;border:1px solid #d6d4cc;padding:12px 14px;display:flex;flex-direction:column;gap:6px;overflow:auto;font-size:13px;z-index:3}
+.cy-file .cy-name{font-size:18px}
+.cy-fnav{display:flex;align-items:center;gap:6px}
+.cy-fnav small{color:#555;min-width:64px;text-align:center}
+.cy-fnav .cy-x{margin-inline-start:auto}
+.cy-fnav button[disabled]{opacity:.35;cursor:default}
+.cy-fig{margin:4px 0;aspect-ratio:4/3;background:#f1f0ec;display:flex;flex-direction:column}
+.cy-fig img{width:100%;height:100%;object-fit:contain;flex:1;min-height:0}
+.cy-fig figcaption{font-size:11.5px;color:#666;padding-top:3px}
+.cy-file [aria-pressed="true"]{background:#111;color:#fff}
+@media (max-width:640px){ .cy-file{top:auto;bottom:8px;inset-inline:8px;width:auto;max-height:52vh} }
