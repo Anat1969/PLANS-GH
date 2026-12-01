@@ -464,7 +464,7 @@ function secChecks(p){
     ['הנחיות מרחביות', checkList(checksSpatial(p), go('spatial'))],
     ['דרישות התב"ע והעירייה', checkList(checksMuni(p), go('muni'))],
     ['דרישות ההגשה לתוכנית הפיתוח', checkList(checksSubmission(p), hasModel ? `openLayers('${p.tik}')` : '') + (hasModel ? '' : '<p class="muted">הדרישות נבדקות במסך המודל, כשתגיע תוכנית הפיתוח כ-PDF עם שכבות.</p>')],
-    [((window.LAYER_SETS || {})[String(p.tik)] || {}).ifc ? 'בדיקת הבינוי מהמודל (BIM)' : ((window.LAYER_SETS || {})[String(p.tik)] || {}).raster ? 'בדיקת הבינוי מהמצגת' : ((window.LAYER_SETS || {})[String(p.tik)] || {}).concept ? 'בדיקת הבינוי: חלופות ומפלסים' : 'ניתוח רב תשתיות', `<div id="opInfra">${hasModel && !((window.LAYER_SETS || {})[String(p.tik)] || {}).concept ? '…' : `<p class="muted">${hasModel ? 'יש מודל של התכנון הרעיוני, בלי תוכנית פיתוח.' : 'אין עדיין מודל לתוכנית.'} הניתוח ייעשה כשתגיע תוכנית הפיתוח כ-PDF עם שכבות.</p>`}</div>`]
+    [((window.LAYER_SETS || {})[String(p.tik)] || {}).taba ? 'בדיקת הבינוי: אין עדיין שרטוט' : ((window.LAYER_SETS || {})[String(p.tik)] || {}).ifc ? 'בדיקת הבינוי מהמודל (BIM)' : ((window.LAYER_SETS || {})[String(p.tik)] || {}).raster ? 'בדיקת הבינוי מהמצגת' : ((window.LAYER_SETS || {})[String(p.tik)] || {}).concept ? 'בדיקת הבינוי: חלופות ומפלסים' : 'ניתוח רב תשתיות', `<div id="opInfra">${hasModel && !((window.LAYER_SETS || {})[String(p.tik)] || {}).concept ? '…' : `<p class="muted">${hasModel ? 'יש מודל של התכנון הרעיוני, בלי תוכנית פיתוח.' : 'אין עדיין מודל לתוכנית.'} הניתוח ייעשה כשתגיע תוכנית הפיתוח כ-PDF עם שכבות.</p>`}</div>`]
   ];
 }
 /** השוואת חלופות מול טבלה 5 (ענת, 24.11.2026): כל חלופה בינוי (floors.json, והחלופה שב-alternative) מול הקומות והגובה המותרים
@@ -502,6 +502,8 @@ async function fillAsync(p){
     } }catch(e){ console.warn('opinion alts', e); }
   try{ const el = document.getElementById('opStreet'); if(el && typeof window.planStreet === 'function'){ const s = await window.planStreet(p); el.textContent = s || 'אין רחוב עד 150 מ\''; } }catch(e){}
   try{ const el = document.getElementById('opInfra'), set = (window.LAYER_SETS || {})[String(p.tik)]; if(!el || !set || set.concept || !window.PlanInfra || !window.PlanModel) return;
+    if(set.taba){   // מודל מהתב"ע (tools/taba-model.py): אין שרטוט לבדוק. אומרים מה חסר, ולא מציגים התאמה מדומה
+      el.innerHTML = `<p class="muted">המודל של התוכנית נבנה מהתב"ע: המגרשים והנפח המותר (הערכה). אין עדיין שרטוט של האדריכל, ולכן אין בדיקת בינוי. לבקש בטופס לאדריכל: תוכנית פיתוח כ-PDF עם שכבות, ומודל הבניין (IFC או DWG).</p>` + `<p><button class="btn btn-sm" onclick="openLayers('${p.tik}')">למודל</button></p>`; return; }
     if(set.ifc){   // מודל BIM (IFC) של הבניין: קומות ותכסית מול טבלה 5, וממצאים עם מקור מ-manifest.json (tools/ifc-model.py). אין תוכנית פיתוח לנתח
       const [fl, rn, man] = await Promise.all(['floors', 'renewal', 'manifest'].map(f => fetch(set.dir + '/' + f + '.json').then(r => r.json()).catch(() => null))), it = [];
       (fl && fl.buildings || []).forEach(b => { const L = rn && rn.lots.find(l => l.lot === b.lot); if(!L) return;

@@ -1,1 +1,314 @@
-{}
+{
+ "1810": {
+  "dir": "layers/1810",
+  "title": "תב/1713, רובע מיוחד, מגרש 618: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": false,
+  "raster": true,
+  "taba": true
+ },
+ "1732": {
+  "dir": "layers/1732",
+  "title": "תב/1732, מרינה, מגרש 46, 51: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": false,
+  "raster": true,
+  "taba": true
+ },
+ "1714": {
+  "dir": "layers/1714",
+  "title": "תב/1714, רובע ט\"ו, מגרש 18: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": false,
+  "raster": true,
+  "taba": true
+ },
+ "1728": {
+  "dir": "layers/1728",
+  "title": "תב/1728, מגרש 201, 202, 203, 204, 205, 206: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": true,
+  "raster": true,
+  "taba": true
+ },
+ "1754": {
+  "dir": "layers/1754",
+  "title": "תב/1730, סיטי, מגרש 142: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": false,
+  "raster": true,
+  "taba": true
+ },
+ "1815": {
+  "dir": "layers/1815",
+  "title": "תב/1735, רובע מיוחד, מגרש 619: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": false,
+  "raster": true,
+  "taba": true
+ },
+ "1753": {
+  "dir": "layers/1753",
+  "title": "תב/1739, ט\"ז, מגרש 4: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": false,
+  "raster": true,
+  "taba": true
+ },
+ "1747": {
+  "dir": "layers/1747",
+  "title": "תב/1743, רובע מיוחד: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": false,
+  "raster": true,
+  "taba": true
+ },
+ "1744": {
+  "dir": "layers/1744",
+  "title": "תב/1744, רובע מיוחד, מגרש 614, 615, 616, 617: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": false,
+  "raster": true,
+  "taba": true
+ },
+ "1749": {
+  "dir": "layers/1749",
+  "title": "תב/1745, רובע מיוחד, מגרש 602, 603, 604, 605: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": false,
+  "raster": true,
+  "taba": true
+ },
+ "1778": {
+  "dir": "layers/1778",
+  "title": "תב/1750, פארק לכיש, מגרש 27, 29, 32: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": true,
+  "raster": true,
+  "taba": true
+ },
+ "1800": {
+  "dir": "layers/1800",
+  "title": "תב/1800, רובע מיוחד, מגרש 625, 626: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": false,
+  "raster": true,
+  "taba": true
+ },
+ "1802": {
+  "dir": "layers/1802",
+  "title": "תב/1802, ריביירה: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": false,
+  "raster": true,
+  "taba": true
+ },
+ "1803": {
+  "dir": "layers/1803",
+  "title": "תב/1803, פארק לכיש, מגרש 503: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": true,
+  "raster": true,
+  "taba": true
+ },
+ "1804": {
+  "dir": "layers/1804",
+  "title": "תב/1804, פארק לכיש, מגרש 504: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": true,
+  "raster": true,
+  "taba": true
+ },
+ "1811": {
+  "dir": "layers/1811",
+  "title": "תב/1811, רובע מיוחד, מגרש 601: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": false,
+  "raster": true,
+  "taba": true
+ },
+ "1813": {
+  "dir": "layers/1813",
+  "title": "תב/1813, מגרש 620: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": false,
+  "raster": true,
+  "taba": true
+ },
+ "1807": {
+  "dir": "layers/1807",
+  "title": "תב/1815, מרינה, מגרש 50, 45: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": false,
+  "raster": true,
+  "taba": true
+ },
+ "1808": {
+  "dir": "layers/1808",
+  "title": "תב/1816, מרינה, מגרש 52, 47: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": false,
+  "raster": true,
+  "taba": true
+ },
+ "1809": {
+  "dir": "layers/1809",
+  "title": "תב/1824, סיטי, מגרש 141: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": false,
+  "raster": true,
+  "taba": true
+ },
+ "1830": {
+  "dir": "layers/1830",
+  "title": "תב/1830, החווה החקלאית, מגרש 9: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": false,
+  "raster": true,
+  "taba": true
+ },
+ "1832": {
+  "dir": "layers/1832",
+  "title": "תב/1832, רובע ט\"ו, מגרש 6: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": false,
+  "raster": true,
+  "taba": true
+ },
+ "1841": {
+  "dir": "layers/1841",
+  "title": "תב/1841, רובע מיוחד, מגרש 301: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": false,
+  "raster": true,
+  "taba": true
+ },
+ "1844": {
+  "dir": "layers/1844",
+  "title": "תב/1844, פארק לכיש, מגרש 502: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": true,
+  "raster": true,
+  "taba": true
+ },
+ "1845": {
+  "dir": "layers/1845",
+  "title": "תב/1845, מע\"ר דרום, מגרש 106, 33: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": true,
+  "raster": true,
+  "taba": true
+ },
+ "1847": {
+  "dir": "layers/1847",
+  "title": "תב/1847, רובע א', מגרש 24: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": false,
+  "raster": true,
+  "taba": true
+ },
+ "1862": {
+  "dir": "layers/1862",
+  "title": "תב/1862, מע\"ר דרום, מגרש 5: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": true,
+  "raster": true,
+  "taba": true
+ },
+ "1863": {
+  "dir": "layers/1863",
+  "title": "תב/1863, מע\"ר דרום, מגרש 1: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": true,
+  "raster": true,
+  "taba": true
+ },
+ "1871": {
+  "dir": "layers/1871",
+  "title": "תב/1871, מרינה, מגרש 42, 43, 44: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": false,
+  "raster": true,
+  "taba": true
+ },
+ "1873": {
+  "dir": "layers/1873",
+  "title": "תב/1873, מע\"ר דרום, מגרש 23: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": true,
+  "raster": true,
+  "taba": true
+ },
+ "1876": {
+  "dir": "layers/1876",
+  "title": "תב/1876, רובע מיוחד, מגרש 618: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": false,
+  "raster": true,
+  "taba": true
+ },
+ "1880": {
+  "dir": "layers/1880",
+  "title": "תב/1880, מע\"ר דרום, מגרש 11: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": true,
+  "raster": true,
+  "taba": true
+ },
+ "1885": {
+  "dir": "layers/1885",
+  "title": "תב/1885, רובע ב': לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": true,
+  "raster": true,
+  "taba": true
+ },
+ "1886": {
+  "dir": "layers/1886",
+  "title": "תב/1886, מע\"ר דרום, מגרש 2: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": true,
+  "raster": true,
+  "taba": true
+ },
+ "1888": {
+  "dir": "layers/1888",
+  "title": "תב/1888, רובע ח': לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": true,
+  "raster": true,
+  "taba": true
+ },
+ "1901": {
+  "dir": "layers/1901",
+  "title": "תב/1901, חוף י\"א, גוש 2791 חלקה 2172: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": false,
+  "raster": true,
+  "taba": true
+ },
+ "1908": {
+  "dir": "layers/1908",
+  "title": "תב/1908, מע\"ר דרום: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": true,
+  "raster": true,
+  "taba": true
+ },
+ "1910": {
+  "dir": "layers/1910",
+  "title": "תב/1910, רובע א': לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": true,
+  "raster": true,
+  "taba": true
+ },
+ "1912": {
+  "dir": "layers/1912",
+  "title": "תב/1912, רובע ב': לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": true,
+  "raster": true,
+  "taba": true
+ }
+}
