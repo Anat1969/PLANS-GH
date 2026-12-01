@@ -109,7 +109,7 @@ for k, lot in enumerate(Pl):
 buildings = []
 for L in C['lots']:
     fl = floorsBy[L]
-    b = dict(id=L, lot=int(L), label=f'מגרש {L} · {sum(1 for x in fl if x["y"] >= 0)} קומות', src=C['source'], floors=fl, top=C['top']['value'], base=fl[0]['y'], total=sum(1 for x in fl if x['y'] >= 0),
+    b = dict(id=L, lot=int(L), label=f'מגרש {L} · {sum(1 for x in fl if x["y"] >= 0)} קומות', src=C['source'], floors=fl, top=C['roof']['y'] if C.get('roof') else C['top']['value'], base=fl[0]['y'], total=sum(1 for x in fl if x['y'] >= 0),
              fit=dict(lot=int(L), median=georef['median'], iou=georef['iou'][C['lots'].index(L)] if False else None, how='קווי המגרש בשרטוט מול Xplan'))
     if L in routl:
         pid = f'L{L}R'; P = routl[L]
