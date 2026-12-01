@@ -193,7 +193,7 @@ function render(){
 /* ── המבט העירוני בדף ── */
 const CITY = { open:false, data:null };
 const plansAll = () => (typeof livePlans === 'function' ? livePlans() : []).filter(p => !/^(1111|2222)$/.test(String(p.tik)));
-const tag = p => { const ap = ((window.LAYER_SETS || {})[String(p.tik)] || {}).auto === 'approx';
+const tag = p => { const ap = ((window.LAYER_SETS || {})[(window.planSetKey ? planSetKey(p) : String(p.tik))] || {}).auto === 'approx';
   return `<button class="if-tik${ap ? ' approx' : ''}" data-open="${p.id}" title="${H([p.district, p.location, ap && 'מיקום משוער'].filter(Boolean).join(', '))}">${H(p.planNum || p.tik)}</button>`; };
 async function cityScan(){
   try{ await window.LAYER_SETS_READY; }catch(e){}

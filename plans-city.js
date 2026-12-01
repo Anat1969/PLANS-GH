@@ -464,7 +464,7 @@ async function open(){
      המודל המפורט (כשיש) והתיק המלא נפתחים משם. #city=<מספר>&plan פותח ישר לדף */
   let cur = -1;
   const planOrder = order.map(x => it.indexOf(x)).filter(i => it[i].c || it[i].render);
-  const hasModel = x => !!(window.LAYER_SETS && window.LAYER_SETS[String(x.p.tik)]);
+  const hasModel = x => !!(window.LAYER_SETS && window.LAYER_SETS[(window.planSetKey ? planSetKey(x.p) : String(x.p.tik))]);
   function planPage(i){
     const x = it[i], p = x.p; cur = i; sel = i; ov.classList.add('cy-plan'); ov.querySelector('.cy-info')?.remove();
     track.querySelectorAll('.cy-card').forEach(c => c.classList.toggle('on', +c.dataset.i === i));
