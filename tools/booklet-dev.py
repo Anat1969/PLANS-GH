@@ -137,6 +137,7 @@ for r in C.get('reliefs', []):
     F.append(dict(t='הקלה מבוקשת', sub=r['text'] + f' ({r["src"]})', st='na', note='להחלטת הוועדה'))
 man['findings'] = F
 man['missing'] = ['water', 'power', 'waste', 'bike', 'level'] + ['fire'] + [k for k in ('road', 'park', 'trees') if not ink.get(k)]
+man['banner'] = "מהחוברת לוועדה (שרטוט וקטורי, 1:250): כל הקומות, מעוגן לקווי המגרש ב-Xplan. החלונות להמחשה. הפיתוח והמרתף מעמ' 2, 5 ו-6. בחוברת אין מים, חשמל, אשפה ורחבות כיבוי"
 man['missingWhy'] = 'מהחוברת: הבניינים בכל הקומות, תוכנית הפיתוח (ריצוף, גינון, עצים, רמפות, רחבות הכניסה ורצועת החניה), המרתף, התמהיל וטבלה 5. חסרים: מים, ביוב, חשמל, אשפה, אופניים, מפלסים ורחבות כיבוי, שאינם בשכבות של החוברת.'
 json.dump(man, open(f'{out}/manifest.json', 'w'), ensure_ascii=False, indent=1)
 print('עצים', len(trees), 'שיחים', len(shrubs), 'ריצוף', round(pav.area), 'גינון', round(grn.area), 'רמפות', [round(r.area) for r in ramps], 'נתיב', round(lane.area) if lane is not None else 0, 'רחבות כניסה', len(fire), 'מרתף', [round(P.area) for bp, P in blines])
