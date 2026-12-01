@@ -140,7 +140,9 @@ function rasterFacts(disc){
     case 'waste': return !(c.wasteInlet || c.wasteLift || c.bin) ? [none('חדר אשפה, דחסנית ומסלול משאית הפינוי'), ask] : [`**${c.wasteInlet||0}** פתחי פינוי פניאומטי, **${c.wasteLift||0}** מעליות אשפה${c.bin ? `, **${c.bin}** נקודות אשפה בפיתוח` : ''}`, v ? 'המערכת הפניאומטית במרתף: חוברת העיצוב, עמ\' 21' : none('חדר אשפה, דחסנית ומסלול משאית הפינוי')];
     case 'fire': return [`**${c.fire||0}** רחבות כיבוי של כ-12 על 6 מ', ובכל אחת כבאית`, a.firepath ? `מסלול הכבאית: כ-**${N(a.firepath)}** מ"ר, מתוכנית הבטיחות` : none('מסלולי הגישה ורדיוסי הסיבוב'),
       c.hydrant ? `**${c.hydrant}** הידרנטים: קיימים ממפת המדידה ומוצעים מחוברת העיצוב` : ''].filter(Boolean);
-    default: if(man.taba){ const bs = (S.fl || {}).buildings || [];
+    default: if(man.booklet){ const bs = (S.fl || {}).buildings || [];
+        return [`**${bs.length}** בניינים מהחוברת לוועדה, **${bs.length ? bs[0].total : 0}** קומות מעל הקרקע, עד **${bs.length ? bs[0].top : '?'}** מ' (מהחתך)`, 'עיגון לקווי המגרש ב-Xplan: סטייה חציונית ' + (((S.fl || {}).georef || {}).median ?? '?') + " מ'", none('שכבות הפיתוח: עצים, חניה, כיבוי ותשתיות')]; }
+      if(man.taba){ const bs = (S.fl || {}).buildings || [];
         return [bs.length ? `**${bs.length}** נפחים לפי התב"ע, עד כ-**${Math.max(...bs.map(b => b.top))}** מ' (הערכה)` : 'אין נפח בתב"ע למגרשים האלה: רק המגרשים', none('שרטוט של תוכנית הבינוי'), ask]; }
       if(man.ifc){ const b0 = ((S.fl || {}).buildings || [])[0] || {};
         return [`מודל BIM של הבניין: **${b0.total || '?'}** קומות, עד כ-**${b0.top || '?'}** מ', קומת קרקע של כ-**${N(a.foot)}** מ"ר`, none('תוכנית פיתוח: עצים, חניה, כיבוי, ניקוז ותשתיות'), ask]; }
@@ -271,7 +273,7 @@ function shell(){
     <h1 class="ly-title ly-big">${H(window.projName && plan() ? window.projName(plan()) : 'תב/' + S.tik)}</h1>
     <p class="ly-subt">תיק ${H((plan() || {}).tik || S.tik)} · ${H(set.title)}</p>
     ${set.auto === 'approx' ? `<p class="ly-approx">מיקום משוער: הכמויות מדויקות, המיקום לא נבדק מול התב"ע</p>` : ''}
-    ${S.man && S.man.vector ? `<p class="ly-approx ly-src2">פיתוח: ${H(S.man.vector.pdf)} וקטורי, מעוגן לתב"ע. גבהים מהמצגת, ניקוז מחוברת העיצוב</p>` : set.taba ? `<p class="ly-approx">אין עדיין שרטוט של האדריכל: המגרשים והנפח הם מה שהתב"ע מתירה (הערכה). לבקש תוכנית פיתוח ומודל בניין בטופס לאדריכל</p>` : set.ifc ? `<p class="ly-approx">מודל BIM (IFC): הקומות מהמודל. המיקום והתב"ע הערכה, כי בקובץ אין קואורדינטות. חסרה תוכנית פיתוח עם שכבות</p>` : set.raster ? `<p class="ly-approx">מתוכנית העמדה כתמונה: מבנים, עצים וריצוף הם הערכה. חסרה תוכנית פיתוח עם שכבות</p>` : ''}
+    ${S.man && S.man.vector ? `<p class="ly-approx ly-src2">פיתוח: ${H(S.man.vector.pdf)} וקטורי, מעוגן לתב"ע. גבהים מהמצגת, ניקוז מחוברת העיצוב</p>` : set.booklet ? `<p class="ly-approx ly-src2">מהחוברת לוועדה (שרטוט וקטורי, 1:250): כל הקומות, מעוגן לקווי המגרש ב-Xplan. החלונות להמחשה. תוכנית הפיתוח עוד לא פורקה לשכבות</p>` : set.taba ? `<p class="ly-approx">אין עדיין שרטוט של האדריכל: המגרשים והנפח הם מה שהתב"ע מתירה (הערכה). לבקש תוכנית פיתוח ומודל בניין בטופס לאדריכל</p>` : set.ifc ? `<p class="ly-approx">מודל BIM (IFC): הקומות מהמודל. המיקום והתב"ע הערכה, כי בקובץ אין קואורדינטות. חסרה תוכנית פיתוח עם שכבות</p>` : set.raster ? `<p class="ly-approx">מתוכנית העמדה כתמונה: מבנים, עצים וריצוף הם הערכה. חסרה תוכנית פיתוח עם שכבות</p>` : ''}
     ${plan() ? `<nav class="ly-links" aria-label="שלבי התוכנית">${stageChips()}<span class="ly-op" role="group" aria-label="שדות חוות הדעת"><b>חוות דעת</b>${OP_SECS.map(([g, t, k]) => `<button data-card="opinion" data-op="${g}" title="${H(k)}">${H(t)}</button>`).join('')}</span></nav>` : ''}
     <div class="ly-states" id="lyStates" role="tablist" aria-label="מצב התוכנית"></div>
   </div>
