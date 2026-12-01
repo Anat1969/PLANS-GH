@@ -464,7 +464,7 @@ function secChecks(p){
     ['הנחיות מרחביות', checkList(checksSpatial(p), go('spatial'))],
     ['דרישות התב"ע והעירייה', checkList(checksMuni(p), go('muni'))],
     ['דרישות ההגשה לתוכנית הפיתוח', checkList(checksSubmission(p), hasModel ? `openLayers('${p.tik}')` : '') + (hasModel ? '' : '<p class="muted">הדרישות נבדקות במסך המודל, כשתגיע תוכנית הפיתוח כ-PDF עם שכבות.</p>')],
-    [((window.LAYER_SETS || {})[String(p.tik)] || {}).raster ? 'בדיקת הבינוי מהמצגת' : ((window.LAYER_SETS || {})[String(p.tik)] || {}).concept ? 'בדיקת הבינוי: חלופות ומפלסים' : 'ניתוח רב תשתיות', `<div id="opInfra">${hasModel && !((window.LAYER_SETS || {})[String(p.tik)] || {}).concept ? '…' : `<p class="muted">${hasModel ? 'יש מודל של התכנון הרעיוני, בלי תוכנית פיתוח.' : 'אין עדיין מודל לתוכנית.'} הניתוח ייעשה כשתגיע תוכנית הפיתוח כ-PDF עם שכבות.</p>`}</div>`]
+    [((window.LAYER_SETS || {})[String(p.tik)] || {}).ifc ? 'בדיקת הבינוי מהמודל (BIM)' : ((window.LAYER_SETS || {})[String(p.tik)] || {}).raster ? 'בדיקת הבינוי מהמצגת' : ((window.LAYER_SETS || {})[String(p.tik)] || {}).concept ? 'בדיקת הבינוי: חלופות ומפלסים' : 'ניתוח רב תשתיות', `<div id="opInfra">${hasModel && !((window.LAYER_SETS || {})[String(p.tik)] || {}).concept ? '…' : `<p class="muted">${hasModel ? 'יש מודל של התכנון הרעיוני, בלי תוכנית פיתוח.' : 'אין עדיין מודל לתוכנית.'} הניתוח ייעשה כשתגיע תוכנית הפיתוח כ-PDF עם שכבות.</p>`}</div>`]
   ];
 }
 /** השוואת חלופות מול טבלה 5 (ענת, 24.11.2026): כל חלופה בינוי (floors.json, והחלופה שב-alternative) מול הקומות והגובה המותרים
@@ -502,6 +502,14 @@ async function fillAsync(p){
     } }catch(e){ console.warn('opinion alts', e); }
   try{ const el = document.getElementById('opStreet'); if(el && typeof window.planStreet === 'function'){ const s = await window.planStreet(p); el.textContent = s || 'אין רחוב עד 150 מ\''; } }catch(e){}
   try{ const el = document.getElementById('opInfra'), set = (window.LAYER_SETS || {})[String(p.tik)]; if(!el || !set || set.concept || !window.PlanInfra || !window.PlanModel) return;
+    if(set.ifc){   // מודל BIM (IFC) של הבניין: קומות ותכסית מול טבלה 5, וממצאים עם מקור מ-manifest.json (tools/ifc-model.py). אין תוכנית פיתוח לנתח
+      const [fl, rn, man] = await Promise.all(['floors', 'renewal', 'manifest'].map(f => fetch(set.dir + '/' + f + '.json').then(r => r.json()).catch(() => null))), it = [];
+      (fl && fl.buildings || []).forEach(b => { const L = rn && rn.lots.find(l => l.lot === b.lot); if(!L) return;
+        if(L.floors) it.push({ t:`מגרש ${b.lot}: מספר קומות מעל הקרקע`, sub:`${b.floors.length - 2} במודל (בלי קומת הגג והגג העליון), ${L.floors} בטבלה 5`, st: b.floors.length - 2 > L.floors ? 'no' : 'yes', note: b.floors.length - 2 > L.floors ? 'להתאים לטבלה 5, או להציג את מקור הזכויות לקומות הנוספות' : '' });
+        const g = fl.plans[b.floors[0].plan], cov = L.coverage && L.lotSize && g && g.area ? Math.round(g.area / L.lotSize * 100) : null;
+        if(cov != null) it.push({ t:`מגרש ${b.lot}: תכסית`, sub:`כ-${cov}% (קומת הקרקע במודל, ${Number(g.area).toLocaleString('he-IL')} מ"ר, הערכה), ${L.coverage}% בטבלה 5`, st: cov > L.coverage ? 'no' : 'yes', note: cov > L.coverage ? 'לצרף חישוב תכסית לפי ההוראות' : '' }); });
+      ((man && man.findings) || []).forEach(f => it.push({ t:f.t, sub:f.sub, st:f.st || 'na', note:f.note || '' }));
+      el.innerHTML = checkList(it, `openLayers('${p.tik}')`) + `<p class="muted">${H((man && man.missingWhy) || '')} המיקום והתב"ע הם הערכה, כי בקובץ אין קואורדינטות.</p>`; return; }
     if(set.raster){   // מודל מתוכנית העמדה כתמונה: בדיקות הבינוי שאפשר למדוד ממנו (קומות מול טבלה 5, מרחקים), ובלי ניתוח תשתיות
       const m = await fetch(set.dir + '/model.json').then(r => r.json()), rn = await fetch(set.dir + '/renewal.json').then(r => r.json()).catch(() => null), it = [];
       const byB = {}; (m.parts || []).filter(x => x.kind === 'tower' || x.kind === 'mid').forEach(x => { if(!byB[x.id] || x.floors > byB[x.id].floors) byB[x.id] = x; });   // אגף ומבנה ציבור אינם נמדדים מול הקומות של המגרש

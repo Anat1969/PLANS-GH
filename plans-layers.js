@@ -13,8 +13,13 @@ const SETS = { '1913': { dir:'layers/1913', title:'אחד העם / הרצל: ת�
   '1887': { dir:'layers/1887', title:'הרצל - נאות ספיר: תוכנית העמדה', date:'24.11.2026', renewal:true, raster:true },
   '1911': { dir:'layers/1911', title:'מתחם הרב מימון, רובע ב\': תוכנית העמדה', date:'24.11.2026', renewal:true, raster:true },
   /* תכנון רעיוני: מתשריט התב"ע המוצעת שבמצגת ומההדמיות (tools/concept-model.py, ענת 24.11.2026). אין עדיין תוכנית פיתוח */
-  '1909': { dir:'layers/1909', title:'מתחם צפוני, האיצטדיון: תכנון רעיוני', date:'06.07.2026', renewal:true, concept:true } };
-window.LAYER_SETS = SETS;          // מקור אחד לרשימת התוכניות שיש להן מודל (גם ל-plans-infra.js)
+  '1909': { dir:'layers/1909', title:'מתחם צפוני, האיצטדיון: תכנון רעיוני', date:'06.07.2026', renewal:true, concept:true },
+  /* ifc: מודל הבניין (BIM) מהאדריכל, בלי תוכנית פיתוח. הקומות מה-IFC, המגרש וקו הבניין מהתב"ע (tools/ifc-model.py, ענת 01.12.2026) */
+  '2002': { dir:'layers/2002', title:'מגרש 19, פארק לכיש: מודל BIM', date:'29.11.2026', renewal:true, raster:true, ifc:true } };
+window.LAYER_SETS = SETS;
+/* שדות חוות הדעת לצד המודל (ענת, 01.12.2026: "כל תוכנית בינוי נפתחת עם המודל, ולצד ההדמיה הכפתורים של שדות חוות הדעת"). אותם סעיפים של plans-opinion.js (GROUPS g-a עד g-f) */
+const OP_SECS = [['g-a', 'א. הבקשה', 'הבקשה ובעלי העניין'], ['g-b', 'ב. הנכס', 'גוש, חלקות, תב"ע וייעוד'], ['g-c', 'ג. מיקום', 'רובע, כתובת ודיוק המיקום'],
+  ['g-d', 'ד. טבלה 5', 'התאמה לתב"ע: מותר מול מבוקש לכל מגרש'], ['g-e', 'ה. בדיקה אדריכלית', 'דרישות התב"ע, הנחיות מרחביות ודרישות ההגשה'], ['g-f', 'ו. מסקנות', 'תנאים, השלמות ליזם והמלצה']];          // מקור אחד לרשימת התוכניות שיש להן מודל (גם ל-plans-infra.js)
 /* מודלים שהופקו אוטומטית (tools/auto-model.py, ה-Action): layers/index.json. 1913 נשאר בקוד ככיול ידני.
    auto:'approx' = מיקום משוער: אין renewal.json, ולכן אין מעטפת, מצב התחדשות ובדיקת קווי בניין. הכמויות מדויקות. */
 const SETS_READY = fetch('layers/index.json?t=' + Date.now()).then(r => r.ok ? r.json() : {}).then(x => { Object.entries(x || {}).forEach(([k, v]) => { if(!SETS[k] && v && v.dir) SETS[k] = v; }); }).catch(() => {});
@@ -133,7 +138,9 @@ function rasterFacts(disc){
     case 'waste': return !(c.wasteInlet || c.wasteLift || c.bin) ? [none('חדר אשפה, דחסנית ומסלול משאית הפינוי'), ask] : [`**${c.wasteInlet||0}** פתחי פינוי פניאומטי, **${c.wasteLift||0}** מעליות אשפה${c.bin ? `, **${c.bin}** נקודות אשפה בפיתוח` : ''}`, v ? 'המערכת הפניאומטית במרתף: חוברת העיצוב, עמ\' 21' : none('חדר אשפה, דחסנית ומסלול משאית הפינוי')];
     case 'fire': return [`**${c.fire||0}** רחבות כיבוי של כ-12 על 6 מ', ובכל אחת כבאית`, a.firepath ? `מסלול הכבאית: כ-**${N(a.firepath)}** מ"ר, מתוכנית הבטיחות` : none('מסלולי הגישה ורדיוסי הסיבוב'),
       c.hydrant ? `**${c.hydrant}** הידרנטים: קיימים ממפת המדידה ומוצעים מחוברת העיצוב` : ''].filter(Boolean);
-    default: return [`**${c.foot}** מבנים, **${c.treeNew + (c.treeOld||0)}** עצים, **${c.fire||0}** רחבות כיבוי, **${c.manhole||0}** שוחות ניקוז`,
+    default: if(man.ifc){ const b0 = ((S.fl || {}).buildings || [])[0] || {};
+        return [`מודל BIM של הבניין: **${b0.total || '?'}** קומות, עד כ-**${b0.top || '?'}** מ', קומת קרקע של כ-**${N(a.foot)}** מ"ר`, none('תוכנית פיתוח: עצים, חניה, כיבוי, ניקוז ותשתיות'), ask]; }
+      return [`**${c.foot}** מבנים, **${(c.treeNew||0) + (c.treeOld||0)}** עצים, **${c.fire||0}** רחבות כיבוי, **${c.manhole||0}** שוחות ניקוז`,
       v ? `${v.pdf}: מעוגן לתב"ע בסטייה חציונית **${v.cal.median}** מ'. הסיבוב זהה לרשת הגיליון (הפרש **${v.cal.gridRotDiff}**°)` : `מקור: ${man.source}`,
       cal.within05 != null ? `תוכנית ההעמדה מהמצגת: **${Math.round(cal.within05*100)}%** מצלעות המגרשים עד חצי מטר` : 'המודל ממוקם ברשת ישראל'];
   }
@@ -260,8 +267,8 @@ function shell(){
     <h1 class="ly-title ly-big">${H(window.projName && plan() ? window.projName(plan()) : 'תב/' + S.tik)}</h1>
     <p class="ly-subt">תיק ${H(S.tik)} · ${H(set.title)}</p>
     ${set.auto === 'approx' ? `<p class="ly-approx">מיקום משוער: הכמויות מדויקות, המיקום לא נבדק מול התב"ע</p>` : ''}
-    ${S.man && S.man.vector ? `<p class="ly-approx ly-src2">פיתוח: ${H(S.man.vector.pdf)} וקטורי, מעוגן לתב"ע. גבהים מהמצגת, ניקוז מחוברת העיצוב</p>` : set.raster ? `<p class="ly-approx">מתוכנית העמדה כתמונה: מבנים, עצים וריצוף הם הערכה. חסרה תוכנית פיתוח עם שכבות</p>` : ''}
-    ${plan() ? `<nav class="ly-links" aria-label="שלבי התוכנית">${stageChips()}<button data-card="opinion" title="כרטיס התוכנית בפורמט של חוות הדעת לוועדה">חוות דעת</button></nav>` : ''}
+    ${S.man && S.man.vector ? `<p class="ly-approx ly-src2">פיתוח: ${H(S.man.vector.pdf)} וקטורי, מעוגן לתב"ע. גבהים מהמצגת, ניקוז מחוברת העיצוב</p>` : set.ifc ? `<p class="ly-approx">מודל BIM (IFC): הקומות מהמודל. המיקום והתב"ע הערכה, כי בקובץ אין קואורדינטות. חסרה תוכנית פיתוח עם שכבות</p>` : set.raster ? `<p class="ly-approx">מתוכנית העמדה כתמונה: מבנים, עצים וריצוף הם הערכה. חסרה תוכנית פיתוח עם שכבות</p>` : ''}
+    ${plan() ? `<nav class="ly-links" aria-label="שלבי התוכנית">${stageChips()}<span class="ly-op" role="group" aria-label="שדות חוות הדעת"><b>חוות דעת</b>${OP_SECS.map(([g, t, k]) => `<button data-card="opinion" data-op="${g}" title="${H(k)}">${H(t)}</button>`).join('')}</span></nav>` : ''}
     <div class="ly-states" id="lyStates" role="tablist" aria-label="מצב התוכנית"></div>
   </div>
   <div class="ly-steprow"><div class="ly-steps" id="lySteps" role="tablist" aria-label="תחומי הפגישה"></div>
@@ -604,7 +611,7 @@ function bind(){
   const el = body(), st = document.getElementById('lyStage');
   el.onclick = e => {
     const b = e.target.closest('button, input[type=checkbox]'); if(!b) return; const d = b.dataset;
-    if(d.card){ window.openPlanCard(d.card); return; }
+    if(d.card){ window.openPlanCard(d.card, d.op); return; }
     if(d.state){ S.state = d.state; stopRec(); if(S.state !== 'design'){ if(S.walk) walkToggle(false); if(S.render && S.api) S.api.setRender(false); } else if(S.render && S.api) S.api.setRender(true); if(S.state!=='design' && S.mode!=='model'){ setMode('model').then(drawPanel); return; } drawTools(); applyDisc(); drawPanel(); }   // המבט נשאר זהה בין המצבים
     else if(d.env){ S.env = !S.env; applyApi(); drawTools(); sunNow(); }
     else if(d.fac){ S.fac = !S.fac; applyApi(); drawTools(); sunNow(); }
@@ -666,8 +673,14 @@ function bind(){
 /* ── חיבור לאפליקציה ── */
 /* כניסה לתוכנית שיש לה מודל פותחת קודם את המודל. הכרטיס נפתח מהקישורים שבראש המסך, או בחזרה אחורה */
 let _openCard = null, _cardNow = false;
-window.openPlanCard = function(gid){ const p = plan(); if(!p || !_openCard) return; _cardNow = true;
-  try{ _openCard(p.id); if(gid==='opinion' || gid==='forums'){ if(typeof ppTab==='function') ppTab(gid); setTimeout(() => { const el = document.getElementById('panel-'+gid); if(el) el.scrollIntoView({ block:'start' }); }, 80); } else if(gid && typeof ppGo==='function') ppGo(gid); } finally { _cardNow = false; } };
+window.openPlanCard = function(gid, sec){ const p = plan(); if(!p || !_openCard) return; _cardNow = true;
+  try{ _openCard(p.id); if(gid==='opinion' || gid==='forums'){ if(typeof ppTab==='function') ppTab(gid); if(sec) setTimeout(() => openOpSec(sec), 120); else setTimeout(() => { const el = document.getElementById('panel-'+gid); if(el) el.scrollIntoView({ block:'start' }); }, 80); } else if(gid && typeof ppGo==='function') ppGo(gid); } finally { _cardNow = false; } };
+/* פותח סעיף אחד בחוות הדעת. המסמך נבנה מחדש אחרי הטעינה (rebuildOpinion), ולכן מחכים לו עד 3 שניות */
+function openOpSec(sec, t0){ t0 = t0 || Date.now();
+  const el = document.querySelector('#panel-opinion details.op-fold.' + sec) || document.querySelector('details.op-fold.' + sec);
+  if(!el){ if(Date.now() - t0 < 3000) setTimeout(() => openOpSec(sec, t0), 150); return; }
+  const go = e => { e.open = true; const top = e.getBoundingClientRect().top + window.scrollY - (document.querySelector('header,.topbar,nav')?.getBoundingClientRect().bottom || 90) - 12; window.scrollTo({ top }); };
+  go(el); [500, 1200].forEach(ms => setTimeout(() => { const e2 = document.querySelector('#panel-opinion details.op-fold.' + sec) || document.querySelector('details.op-fold.' + sec); if(e2) go(e2); }, ms)); }
 function hookOpenProject(){
   _openCard = window.openProject; if(typeof _openCard !== 'function') return;
   window.openProject = function(id, isBack){
@@ -715,6 +728,8 @@ const CSS = `
 .ly-steprow .ly-steps{flex:1;min-width:0;margin-bottom:0}
 .ly-states{margin-inline-start:auto}
 .ly-links{display:flex;gap:3px;flex-wrap:wrap}
+.ly-op{display:inline-flex;align-items:center;gap:2px;flex-wrap:wrap;margin-inline-start:10px;padding-inline-start:10px;border-inline-start:1px solid var(--line,#ccc)}
+.ly-op > b{font:600 12px var(--sans);color:var(--ink);margin-inline-end:4px}
 .ly-stage-chip{display:inline-flex;align-items:center;gap:5px;border:0 !important;background:#f6f5f1 !important;color:var(--ink) !important;font:400 12px var(--sans) !important;padding:4px 8px !important;cursor:pointer;border-radius:0 !important;box-shadow:inset 0 -2px 0 var(--teal)}
 .ly-stage-chip i{font-style:normal;font-size:10.5px;color:var(--ink-mute)}
 .ly-stage-chip b{font-weight:600;font-variant-numeric:tabular-nums}
