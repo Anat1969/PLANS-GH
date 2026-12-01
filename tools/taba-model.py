@@ -7,7 +7,7 @@ Input:  data/building-twin.json   the lots of each plan (geometry) and, where kn
         data/taba-volumes.json     volumes of old TABAs that have no plan_models (marina, Riviera, lot 18, public lots)
 Output: layers/<tik>/{model,floors,renewal,manifest}.json + drawing layers, and an entry in layers/index.json (taba:true)
 Everything here is the TABA, not the building plan: the volume is the lot by coverage up to the allowed height. An estimate, and every screen says so.
-A file number used by two plans (1754) gets one model only: the first plan. The other is listed as a gap.
+A file number used by two different plans (1754) is not overwritten: the second plan gets the key tb<plan number> (layers/tb1736), which plans-layers.js planSetKey() finds.
 """
 import json, os, sys, math, datetime, importlib.util
 import numpy as np
@@ -133,7 +133,8 @@ def main():
         tik = str(rec.get('tik') or '')
         if not tik or rec.get('source') == 'model' or f"'{tik}': {{ dir:" in code: continue
         if want and tik not in want and rec['plan_number'].replace('תב/', '') not in want: continue
-        if tik in seen: gaps.append(f'{rec["plan_number"]}: מספר התיק {tik} כבר משמש תוכנית אחרת'); continue
+        if tik in seen:   # the file number is used by another plan (1754: תב/1730 and תב/1736 are different plans): a key of its own, nothing overwritten
+            tik = 'tb' + ''.join(ch for ch in rec['plan_number'] if ch.isdigit()); rec = dict(rec, tik=tik)
         if not rec.get('geometry'): gaps.append(f'{rec["plan_number"]}: אין מגרשים'); continue
         seen.add(tik)
         if tik in idx and not idx[tik].get('taba'): continue   # a real model from auto-model.py wins

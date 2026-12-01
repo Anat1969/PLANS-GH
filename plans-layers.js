@@ -17,6 +17,8 @@ const SETS = { '1913': { dir:'layers/1913', title:'אחד העם / הרצל: ת�
   /* ifc: מודל הבניין (BIM) מהאדריכל, בלי תוכנית פיתוח. הקומות מה-IFC, המגרש וקו הבניין מהתב"ע (tools/ifc-model.py, ענת 01.12.2026) */
   '2002': { dir:'layers/2002', title:'מגרש 19, פארק לכיש: מודל BIM', date:'29.11.2026', renewal:true, raster:true, ifc:true } };
 window.LAYER_SETS = SETS;
+/* מפתח המודל של תוכנית: מספר התיק, ואם מספר התיק משמש שתי תוכניות שונות (1754: תב/1730 ו-תב/1736, ענת 01.12.2026: "לא לדרוס"), tb ומספר התוכנית */
+window.planSetKey = p => { const n = 'tb' + String((p && p.planNum) || '').replace(/\D/g, ''); return SETS[n] ? n : String(p && p.tik); };
 /* שדות חוות הדעת לצד המודל (ענת, 01.12.2026: "כל תוכנית בינוי נפתחת עם המודל, ולצד ההדמיה הכפתורים של שדות חוות הדעת"). אותם סעיפים של plans-opinion.js (GROUPS g-a עד g-f) */
 const OP_SECS = [['g-a', 'א. הבקשה', 'הבקשה ובעלי העניין'], ['g-b', 'ב. הנכס', 'גוש, חלקות, תב"ע וייעוד'], ['g-c', 'ג. מיקום', 'רובע, כתובת ודיוק המיקום'],
   ['g-d', 'ד. טבלה 5', 'התאמה לתב"ע: מותר מול מבוקש לכל מגרש'], ['g-e', 'ה. בדיקה אדריכלית', 'דרישות התב"ע, הנחיות מרחביות ודרישות ההגשה'], ['g-f', 'ו. מסקנות', 'תנאים, השלמות ליזם והמלצה']];          // מקור אחד לרשימת התוכניות שיש להן מודל (גם ל-plans-infra.js)
@@ -92,7 +94,7 @@ const S = { tik:null, man:null, model:null, meas:null, api:null, rn:null, state:
   off:new Set(), gap:0, zoom:1, px:0, py:0, rx:58, rz:-28, rec:null, recObj:null, open:new Set() };
 
 /* ── נתונים: נשמרים על התוכנית ── */
-function plan(){ try{ return plans.find(p => String(p.tik)===String(S.tik) && !p._deleted); }catch(e){ return null; } }
+function plan(){ try{ return plans.find(p => window.planSetKey(p)===String(S.tik) && !p._deleted) || plans.find(p => String(p.tik)===String(S.tik) && !p._deleted); }catch(e){ return null; } }
 function canEdit(){ try{ return typeof isArchitect!=='function' || isArchitect(); }catch(e){ return true; } }
 function review(){
   const p = plan(); let r;
@@ -267,7 +269,7 @@ function shell(){
   body().innerHTML = `
   <div class="ly-head">
     <h1 class="ly-title ly-big">${H(window.projName && plan() ? window.projName(plan()) : 'תב/' + S.tik)}</h1>
-    <p class="ly-subt">תיק ${H(S.tik)} · ${H(set.title)}</p>
+    <p class="ly-subt">תיק ${H((plan() || {}).tik || S.tik)} · ${H(set.title)}</p>
     ${set.auto === 'approx' ? `<p class="ly-approx">מיקום משוער: הכמויות מדויקות, המיקום לא נבדק מול התב"ע</p>` : ''}
     ${S.man && S.man.vector ? `<p class="ly-approx ly-src2">פיתוח: ${H(S.man.vector.pdf)} וקטורי, מעוגן לתב"ע. גבהים מהמצגת, ניקוז מחוברת העיצוב</p>` : set.taba ? `<p class="ly-approx">אין עדיין שרטוט של האדריכל: המגרשים והנפח הם מה שהתב"ע מתירה (הערכה). לבקש תוכנית פיתוח ומודל בניין בטופס לאדריכל</p>` : set.ifc ? `<p class="ly-approx">מודל BIM (IFC): הקומות מהמודל. המיקום והתב"ע הערכה, כי בקובץ אין קואורדינטות. חסרה תוכנית פיתוח עם שכבות</p>` : set.raster ? `<p class="ly-approx">מתוכנית העמדה כתמונה: מבנים, עצים וריצוף הם הערכה. חסרה תוכנית פיתוח עם שכבות</p>` : ''}
     ${plan() ? `<nav class="ly-links" aria-label="שלבי התוכנית">${stageChips()}<span class="ly-op" role="group" aria-label="שדות חוות הדעת"><b>חוות דעת</b>${OP_SECS.map(([g, t, k]) => `<button data-card="opinion" data-op="${g}" title="${H(k)}">${H(t)}</button>`).join('')}</span></nav>` : ''}
@@ -579,7 +581,7 @@ function saveField(el){
   persist();
 }
 function copyText(){
-  const r = review(), out = [`סיכום בחינת תוכנית הפיתוח: תיק ${S.tik}, ${SETS[S.tik].title}`, today(), ''];
+  const r = review(), out = [`סיכום בחינת תוכנית הפיתוח: תיק ${(plan() || {}).tik || S.tik}, ${SETS[S.tik].title}`, today(), ''];
   let n = 0;
   DISC.forEach(d => {
     const rows = [];
@@ -688,14 +690,14 @@ function hookOpenProject(){
   window.openProject = function(id, isBack){
     let p = null; try{ p = plans.find(x => x.id === id); }catch(e){}
     let mine = true; try{ mine = !(typeof isDeveloper==='function' && isDeveloper()) || devOwns(p); }catch(e){}
-    if(p && SETS[String(p.tik)] && !_cardNow && !isBack && mine){ try{ currentProjectId = id; }catch(e){} return window.openLayers(p.tik); }
+    if(p && SETS[window.planSetKey(p)] && !_cardNow && !isBack && mine){ try{ currentProjectId = id; }catch(e){} return window.openLayers(window.planSetKey(p)); }
     return _openCard.apply(this, arguments);
   };
 }
 window.openLayers = function(tik){ if(tik && String(tik)!==S.tik){ S.tik = String(tik); S.man = null; } window.go('layers', null); };
 window.layersLinkHTML = function(p){
-  const s = p && SETS[String(p.tik)]; if(!s) return '';
-  return `<div class="mat-row"><div class="mat-k">מודל התוכנית</div><div class="mat-items"><button class="mat-doc" onclick="openLayers('${H(p.tik)}')">מודל תלת־ממדי ובחינה לפי תחום</button></div></div>`;
+  const s = p && SETS[window.planSetKey(p)]; if(!s) return '';
+  return `<div class="mat-row"><div class="mat-k">מודל התוכנית</div><div class="mat-items"><button class="mat-doc" onclick="openLayers('${H(window.planSetKey(p))}')">מודל תלת־ממדי ובחינה לפי תחום</button></div></div>`;
 };
 window.layerSets = SETS;
 window._lyState = () => S;   // לבדיקות בדפדפן בלבד (tools/check-work-modes.cjs)

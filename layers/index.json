@@ -310,5 +310,13 @@
   "renewal": true,
   "raster": true,
   "taba": true
+ },
+ "tb1736": {
+  "dir": "layers/tb1736",
+  "title": "תב/1736, חוף הים, מגרש 6: לפי התב\"ע",
+  "date": "01.12.2026",
+  "renewal": false,
+  "raster": true,
+  "taba": true
  }
 }

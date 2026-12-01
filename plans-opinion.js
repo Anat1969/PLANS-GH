@@ -26,7 +26,7 @@ function section(title, cls, body){
 /* ── 2. מילוי ממקורות אחרים: רק שדה ריק ── */
 const rnCache = {};
 async function renewalOf(p){
-  const set = window.LAYER_SETS && window.LAYER_SETS[String(p.tik)]; if(!set || !set.renewal) return null;
+  const set = window.LAYER_SETS && window.LAYER_SETS[(window.planSetKey ? planSetKey(p) : String(p.tik))]; if(!set || !set.renewal) return null;
   if(!(p.tik in rnCache)) rnCache[p.tik] = await fetch(set.dir + '/renewal.json').then(r => r.json()).catch(() => null);
   return rnCache[p.tik];
 }
@@ -334,7 +334,7 @@ function secLocation(p){
 /* ── השלמות ליזם (ענת, 24.11.2026): כל מה שלא עומד, עם ההנחיה, בנוסח מוכן להעתקה ולמייל ── */
 const INFRA_CACHE = {};
 async function infraFindings(p){
-  const set = (window.LAYER_SETS || {})[String(p.tik)]; if(!set || set.concept || set.raster || !window.PlanInfra || !window.PlanModel) return [];   // תכנון רעיוני או תמונה: אין שכבות תשתית לנתח
+  const set = (window.LAYER_SETS || {})[(window.planSetKey ? planSetKey(p) : String(p.tik))]; if(!set || set.concept || set.raster || !window.PlanInfra || !window.PlanModel) return [];   // תכנון רעיוני או תמונה: אין שכבות תשתית לנתח
   if(!INFRA_CACHE[p.tik]){ const m = await fetch(set.dir + '/model.json').then(r => r.json()), rn = set.renewal ? await fetch(set.dir + '/renewal.json').then(r => r.json()).catch(() => null) : null;
     INFRA_CACHE[p.tik] = window.PlanInfra.analyze({ meas:window.PlanModel.measure(m), model:m, rn }); }
   return INFRA_CACHE[p.tik];
@@ -354,7 +354,7 @@ async function completions(p){
       const ls = Object.keys(miss).sort((a, b) => a - b), tot = ls.reduce((a, l) => a + miss[l].size, 0);
       if(ls.length) it.push(`חסרים ${tot} ערכים מבוקשים בטבלה 5, ב-${ls.length === 1 ? 'מגרש ' + ls[0] : ls.length + ' מגרשים: ' + ls.join(', ')}. יש להשלים בטופס הנתונים.`); }
     add('טבלה 5', it); }
-  const lset = (window.LAYER_SETS || {})[String(p.tik)], hasPdf = (p.documents || []).some(d => d && d.layers) || !!(lset && !lset.concept && !lset.raster);   // מודל רעיוני או מתמונה אינו תוכנית פיתוח
+  const lset = (window.LAYER_SETS || {})[(window.planSetKey ? planSetKey(p) : String(p.tik))], hasPdf = (p.documents || []).some(d => d && d.layers) || !!(lset && !lset.concept && !lset.raster);   // מודל רעיוני או מתמונה אינו תוכנית פיתוח
   add('תוכנית הפיתוח', [hasPdf ? '' : 'יש להגיש את תוכנית הפיתוח כקובץ PDF מקורי מ-AutoCAD, עם שכבות.']);
   const tc = checksTaba(p);
   add('הוראות התב"ע: לא עומד', tc.filter(x => x.st === 'no').map(x => `${x.t.replace(/[.\s]+$/, '')}. ${x.note ? x.note.replace(/[.\s]+$/, '') + ' ' : ''}(סעיף ${x.r.section}).`));
@@ -457,14 +457,14 @@ function checksSubmission(p){
   return T.flatMap(t => t.items.map((x, i) => { const c = it[t.id + '.' + i] || {}; return { t:x[0], sub:t.name, st:c.d ? 'yes' : String(c.n || '').trim() ? 'no' : 'open', note:c.n || '' }; }));
 }
 function secChecks(p){
-  const hasModel = !!(window.LAYER_SETS || {})[String(p.tik)], go = t => `ppTabByName('review');setTimeout(()=>{try{reviewGo('${t}')}catch(e){}},50)`;
+  const hasModel = !!(window.LAYER_SETS || {})[(window.planSetKey ? planSetKey(p) : String(p.tik))], go = t => `ppTabByName('review');setTimeout(()=>{try{reviewGo('${t}')}catch(e){}},50)`;
   const tb = TABA_C[p.tik];
   return [
     ...(tb ? [['דרישות מהוראות התב"ע', checkList(checksTaba(p), '') + `<p class="muted">${H(tb.source)}. כל דרישה עם סעיף ועמוד, והציטוט נבדק מול המסמך. הסימון נעשה כאן.</p>`]] : []),
     ['הנחיות מרחביות', checkList(checksSpatial(p), go('spatial'))],
     ['דרישות התב"ע והעירייה', checkList(checksMuni(p), go('muni'))],
-    ['דרישות ההגשה לתוכנית הפיתוח', checkList(checksSubmission(p), hasModel ? `openLayers('${p.tik}')` : '') + (hasModel ? '' : '<p class="muted">הדרישות נבדקות במסך המודל, כשתגיע תוכנית הפיתוח כ-PDF עם שכבות.</p>')],
-    [((window.LAYER_SETS || {})[String(p.tik)] || {}).taba ? 'בדיקת הבינוי: אין עדיין שרטוט' : ((window.LAYER_SETS || {})[String(p.tik)] || {}).ifc ? 'בדיקת הבינוי מהמודל (BIM)' : ((window.LAYER_SETS || {})[String(p.tik)] || {}).raster ? 'בדיקת הבינוי מהמצגת' : ((window.LAYER_SETS || {})[String(p.tik)] || {}).concept ? 'בדיקת הבינוי: חלופות ומפלסים' : 'ניתוח רב תשתיות', `<div id="opInfra">${hasModel && !((window.LAYER_SETS || {})[String(p.tik)] || {}).concept ? '…' : `<p class="muted">${hasModel ? 'יש מודל של התכנון הרעיוני, בלי תוכנית פיתוח.' : 'אין עדיין מודל לתוכנית.'} הניתוח ייעשה כשתגיע תוכנית הפיתוח כ-PDF עם שכבות.</p>`}</div>`]
+    ['דרישות ההגשה לתוכנית הפיתוח', checkList(checksSubmission(p), hasModel ? `openLayers('${window.planSetKey ? planSetKey(p) : p.tik}')` : '') + (hasModel ? '' : '<p class="muted">הדרישות נבדקות במסך המודל, כשתגיע תוכנית הפיתוח כ-PDF עם שכבות.</p>')],
+    [((window.LAYER_SETS || {})[(window.planSetKey ? planSetKey(p) : String(p.tik))] || {}).taba ? 'בדיקת הבינוי: אין עדיין שרטוט' : ((window.LAYER_SETS || {})[(window.planSetKey ? planSetKey(p) : String(p.tik))] || {}).ifc ? 'בדיקת הבינוי מהמודל (BIM)' : ((window.LAYER_SETS || {})[(window.planSetKey ? planSetKey(p) : String(p.tik))] || {}).raster ? 'בדיקת הבינוי מהמצגת' : ((window.LAYER_SETS || {})[(window.planSetKey ? planSetKey(p) : String(p.tik))] || {}).concept ? 'בדיקת הבינוי: חלופות ומפלסים' : 'ניתוח רב תשתיות', `<div id="opInfra">${hasModel && !((window.LAYER_SETS || {})[(window.planSetKey ? planSetKey(p) : String(p.tik))] || {}).concept ? '…' : `<p class="muted">${hasModel ? 'יש מודל של התכנון הרעיוני, בלי תוכנית פיתוח.' : 'אין עדיין מודל לתוכנית.'} הניתוח ייעשה כשתגיע תוכנית הפיתוח כ-PDF עם שכבות.</p>`}</div>`]
   ];
 }
 /** השוואת חלופות מול טבלה 5 (ענת, 24.11.2026): כל חלופה בינוי (floors.json, והחלופה שב-alternative) מול הקומות והגובה המותרים
@@ -491,19 +491,19 @@ function levelItems(lv){
 }
 window.levelItems = levelItems;
 async function fillAsync(p){
-  try{ const el = document.getElementById('opInfra'), set = (window.LAYER_SETS || {})[String(p.tik)];
+  try{ const el = document.getElementById('opInfra'), set = (window.LAYER_SETS || {})[(window.planSetKey ? planSetKey(p) : String(p.tik))];
     if(el && set && set.concept){   // תכנון רעיוני: השוואת החלופות מול טבלה 5, והפרשי הגובה בכניסות
       const get = u => fetch(set.dir + '/' + u).then(r => r.ok ? r.json() : null).catch(() => null);
       const [f, rn, lv] = await Promise.all([get('floors.json'), get('renewal.json'), get('levels.json')]);
       const alts = f ? [{ name: f.annex ? 'נספח הבינוי' : 'הבינוי במודל', f }] : [];
       if(f && f.alternative){ const a = await get(f.alternative); if(a) alts.push({ name: a.concept ? 'חלופת המצגת' : 'החלופה', f:a }); }
       const it = [...compareAlts(alts, rn), ...levelItems(lv)];
-      if(it.length) el.innerHTML = checkList(it, `openLayers('${p.tik}')`) + '<p class="muted">השוואת החלופות מול טבלה 5, והפרשי הגובה בכניסות מול רומי הרחוב (הערכה). אין עדיין תוכנית פיתוח, ולכן אין ניתוח רב תשתיות.</p>';
+      if(it.length) el.innerHTML = checkList(it, `openLayers('${window.planSetKey ? planSetKey(p) : p.tik}')`) + '<p class="muted">השוואת החלופות מול טבלה 5, והפרשי הגובה בכניסות מול רומי הרחוב (הערכה). אין עדיין תוכנית פיתוח, ולכן אין ניתוח רב תשתיות.</p>';
     } }catch(e){ console.warn('opinion alts', e); }
   try{ const el = document.getElementById('opStreet'); if(el && typeof window.planStreet === 'function'){ const s = await window.planStreet(p); el.textContent = s || 'אין רחוב עד 150 מ\''; } }catch(e){}
-  try{ const el = document.getElementById('opInfra'), set = (window.LAYER_SETS || {})[String(p.tik)]; if(!el || !set || set.concept || !window.PlanInfra || !window.PlanModel) return;
+  try{ const el = document.getElementById('opInfra'), set = (window.LAYER_SETS || {})[(window.planSetKey ? planSetKey(p) : String(p.tik))]; if(!el || !set || set.concept || !window.PlanInfra || !window.PlanModel) return;
     if(set.taba){   // מודל מהתב"ע (tools/taba-model.py): אין שרטוט לבדוק. אומרים מה חסר, ולא מציגים התאמה מדומה
-      el.innerHTML = `<p class="muted">המודל של התוכנית נבנה מהתב"ע: המגרשים והנפח המותר (הערכה). אין עדיין שרטוט של האדריכל, ולכן אין בדיקת בינוי. לבקש בטופס לאדריכל: תוכנית פיתוח כ-PDF עם שכבות, ומודל הבניין (IFC או DWG).</p>` + `<p><button class="btn btn-sm" onclick="openLayers('${p.tik}')">למודל</button></p>`; return; }
+      el.innerHTML = `<p class="muted">המודל של התוכנית נבנה מהתב"ע: המגרשים והנפח המותר (הערכה). אין עדיין שרטוט של האדריכל, ולכן אין בדיקת בינוי. לבקש בטופס לאדריכל: תוכנית פיתוח כ-PDF עם שכבות, ומודל הבניין (IFC או DWG).</p>` + `<p><button class="btn btn-sm" onclick="openLayers('${window.planSetKey ? planSetKey(p) : p.tik}')">למודל</button></p>`; return; }
     if(set.ifc){   // מודל BIM (IFC) של הבניין: קומות ותכסית מול טבלה 5, וממצאים עם מקור מ-manifest.json (tools/ifc-model.py). אין תוכנית פיתוח לנתח
       const [fl, rn, man] = await Promise.all(['floors', 'renewal', 'manifest'].map(f => fetch(set.dir + '/' + f + '.json').then(r => r.json()).catch(() => null))), it = [];
       (fl && fl.buildings || []).forEach(b => { const L = rn && rn.lots.find(l => l.lot === b.lot); if(!L) return;
@@ -511,7 +511,7 @@ async function fillAsync(p){
         const g = fl.plans[b.floors[0].plan], cov = L.coverage && L.lotSize && g && g.area ? Math.round(g.area / L.lotSize * 100) : null;
         if(cov != null) it.push({ t:`מגרש ${b.lot}: תכסית`, sub:`כ-${cov}% (קומת הקרקע במודל, ${Number(g.area).toLocaleString('he-IL')} מ"ר, הערכה), ${L.coverage}% בטבלה 5`, st: cov > L.coverage ? 'no' : 'yes', note: cov > L.coverage ? 'לצרף חישוב תכסית לפי ההוראות' : '' }); });
       ((man && man.findings) || []).forEach(f => it.push({ t:f.t, sub:f.sub, st:f.st || 'na', note:f.note || '' }));
-      el.innerHTML = checkList(it, `openLayers('${p.tik}')`) + `<p class="muted">${H((man && man.missingWhy) || '')} המיקום והתב"ע הם הערכה, כי בקובץ אין קואורדינטות.</p>`; return; }
+      el.innerHTML = checkList(it, `openLayers('${window.planSetKey ? planSetKey(p) : p.tik}')`) + `<p class="muted">${H((man && man.missingWhy) || '')} המיקום והתב"ע הם הערכה, כי בקובץ אין קואורדינטות.</p>`; return; }
     if(set.raster){   // מודל מתוכנית העמדה כתמונה: בדיקות הבינוי שאפשר למדוד ממנו (קומות מול טבלה 5, מרחקים), ובלי ניתוח תשתיות
       const m = await fetch(set.dir + '/model.json').then(r => r.json()), rn = await fetch(set.dir + '/renewal.json').then(r => r.json()).catch(() => null), it = [];
       const byB = {}; (m.parts || []).filter(x => x.kind === 'tower' || x.kind === 'mid').forEach(x => { if(!byB[x.id] || x.floors > byB[x.id].floors) byB[x.id] = x; });   // אגף ומבנה ציבור אינם נמדדים מול הקומות של המגרש
@@ -523,10 +523,10 @@ async function fillAsync(p){
         (man.findings || []).forEach(f => it.push({ t:f.t, sub:f.sub, st:f.st || 'na', note:f.note || '' }));   // ממצאים מהמצגת, עם מקור (data/siteplan/<תיק>.json)
         window.PlanInfra.analyze({ meas:window.PlanModel.measure(m), model:m, rn }).filter(f => f.ok === false && !(man.missing||[]).includes(f.disc) && !/ריצוף/.test(f.title) && !(/ניקוז/.test(f.title) && !(m.lines || {}).drain))
           .forEach(f => it.push({ t:f.title, sub:String(f.fact || '').replace(/\*\*/g, '') + ' (הערכה מהתמונה)', st:'no', note:f.guide })); }catch(e){}
-      el.innerHTML = checkList(it, `openLayers('${p.tik}')`) + '<p class="muted">מתוכנית ההעמדה שבמצגת (תמונה), הערכה. אין בה מים, ביוב וניקוז, ולכן אין ניתוח רב תשתיות מלא עד שיגיע PDF עם שכבות.</p>'; return; }
+      el.innerHTML = checkList(it, `openLayers('${window.planSetKey ? planSetKey(p) : p.tik}')`) + '<p class="muted">מתוכנית ההעמדה שבמצגת (תמונה), הערכה. אין בה מים, ביוב וניקוז, ולכן אין ניתוח רב תשתיות מלא עד שיגיע PDF עם שכבות.</p>'; return; }
     const had = !!INFRA_CACHE[p.tik], fs = await infraFindings(p);
     if(!had && checksTaba(p).some(x => x.sug) && pj && pj() === p){ refreshOpinion(p); return; }   // ההצעות מהמודל נכנסות לסעיף הדרישות
-    el.innerHTML = checkList(fs.map(f => ({ t:f.title, sub:String(f.fact || '').replace(/\*\*/g, ''), st:f.ok === false ? 'no' : f.ok === true ? 'yes' : 'na', note:f.ok === false ? f.guide : '' })), `openLayers('${p.tik}')`)
+    el.innerHTML = checkList(fs.map(f => ({ t:f.title, sub:String(f.fact || '').replace(/\*\*/g, ''), st:f.ok === false ? 'no' : f.ok === true ? 'yes' : 'na', note:f.ok === false ? f.guide : '' })), `openLayers('${window.planSetKey ? planSetKey(p) : p.tik}')`)
       + (set.auto === 'approx' ? '<p class="muted">המודל במיקום משוער. הכמויות מדויקות.</p>' : ''); }catch(e){ console.warn('opinion infra', e); }
 }
 function rebuildOpinion(p){
