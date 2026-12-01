@@ -114,6 +114,12 @@ for r in sorted(rows, key=lambda r: str(r.get('planNum'))):
         polys = [[b['s'][0][0]] for b in m if b.get('s')]
         rec.update(source='model', prov='plan', geometry={'type': 'MultiPolygon', 'coordinates': polys},
                    model=[{'id': b['id'], 'label': b.get('label'), 's': b['s']} for b in m])
+        try:   # a model with no coordinates, placed by an estimate (floors.json assume.location): computed, not from the plan
+            loc = (json.load(open(f'layers/{tik}/floors.json')).get('assume') or {}).get('location')
+        except (OSError, ValueError):
+            loc = None
+        if loc:
+            rec.update(prov='computed', placed=loc)
     else:
         t = city.get(norm(rec['taba']))
         fs = [f for f in (t['f'] if t else []) if int(f.get('lot') or -1) in rec['lots']]
