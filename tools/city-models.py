@@ -8,6 +8,7 @@ inv = Transformer.from_crs(TM, "EPSG:4326", always_xy=True)
 out = {}
 for fp in sorted(glob.glob('layers/*/floors.json')):
     tik = fp.split('/')[1]; F = json.load(open(fp)); M = json.load(open(f'layers/{tik}/model.json')); e0, n0 = M['e0'], M['n0']
+    if F.get('estimate'): continue   # a model from the TABA (tools/taba-model.py) is not a detailed model: the city twin already has these volumes
     P = F.get('plans', {}); bl = []
     for b in F.get('buildings', []):
         segs = []; cur = None

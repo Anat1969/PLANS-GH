@@ -95,7 +95,7 @@ const KINDS = [
  { id:'rnEnvelope', topic:'renewal', label:'המעטפת המותרת', color:'#ffffff', desc:'השטח שבין קווי הבניין, עד הגובה המרבי.' }
 ];
 /* מקרא הייעודים של התב"ע: אותם צבעים בכל התוכניות */
-const ZONES = { residential:['מגורים', '#e8b93c'], mixed:['מגורים ומסחר', '#e0884a'], commerce:['מסחר', '#b6529c'], public:['מבני ציבור', '#a5673f'], open:['שטח פתוח', '#6fae5d'], road:['דרכים', '#a8a8a8'] };
+const ZONES = { residential:['מגורים', '#e8b93c'], mixed:['מגורים ומסחר', '#e0884a'], commerce:['מסחר', '#b6529c'], public:['מבני ציבור', '#a5673f'], open:['שטח פתוח', '#6fae5d'], road:['דרכים', '#a8a8a8'], employment:['תעסוקה (צבע לבדיקה)', '#b8b4ac'] };   // תעסוקה: אין צבע מאומת בתקן, ולכן ניטרלי (תקן משותף, סעיף 2)
 // צבעי הייעוד מהתקן המשותף: משבצות המקרא של מבא"ת, כפי שנקראו מהתשריטים (data/urban-standard/legend-harvest.json)
 if(typeof window !== 'undefined' && window.urbanStandard) window.urbanStandard().then(S => { if(S) Object.keys(ZONES).forEach(k => { ZONES[k][1] = S.landUseColor(k); }); });
 const STATE_KINDS = { exist:['exBuild','treeOld','treeSurvey','water','sewer','cover','cabinet','lamp','exTree','exSurvey','exBench','exBin','exSign','exPole','hydrant'], renewal:['rnParcel','rnMass','rnEnvelope'] };
