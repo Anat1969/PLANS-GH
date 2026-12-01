@@ -35,7 +35,9 @@ for(const dir of sets){
   const [lat, lng] = P.itm2wgs(m.e0, m.n0), back = P.wgs2itm(lat, lng);
   ok(lat > 31.74 && lat < 31.85 && lng > 34.6 && lng < 34.72, dir + ': המודל ממוקם באשדוד (' + lat.toFixed(5) + ', ' + lng.toFixed(5) + ')');
   ok(Math.hypot(back[0]-m.e0, back[1]-m.n0) < 0.05, dir + ': המרה לרשת ישראל ובחזרה מדויקת עד 5 ס"מ');
-  if(man.taba){ const fdt = JSON.parse(fs.readFileSync(path.join(root, dir, 'floors.json'), 'utf8'));
+  if(man.booklet){ const fdb = JSON.parse(fs.readFileSync(path.join(root, dir, 'floors.json'), 'utf8')), g = fdb.georef || {};
+    ok(ms.count.foot > 0 && fdb.buildings.length > 0 && fdb.buildings.every(b => b.floors.length > 1 && b.src) && g.median < 0.5 && Math.min(...g.iou) > 0.95, dir + ': מהחוברת לוועדה: ' + fdb.buildings.length + ' בניינים, ' + fdb.buildings.map(b => b.floors.length).join('/') + ' קומות, עיגון לקווי המגרש (IoU ' + Math.min(...g.iou) + ', חציון ' + g.median + " מ')"); }
+  else if(man.taba){ const fdt = JSON.parse(fs.readFileSync(path.join(root, dir, 'floors.json'), 'utf8'));
     ok(m.lines.plot.length > 0 && fdt.estimate && fdt.buildings.every(b => b.src && b.total > 0 && b.top > 0), dir + ': מודל מהתב"ע: ' + m.lines.plot.length + ' מגרשים, ' + fdt.buildings.length + ' נפחים עם מקור, מסומן הערכה'); }
   else if(man.ifc) ok(ms.count.foot > 0 && ms.area.paving > 0 && m.lines.plot.length === 1 && m.lines.bldline.length && m.lines.lots.length, dir + ': מודל BIM: קומת קרקע (' + ms.count.foot + '), המגרש, ' + m.lines.lots.length + ' מגרשים שכנים, קו בניין וריצוף (' + ms.area.paving + ' מ"ר). אין תוכנית פיתוח');
   else if(man.raster) ok(ms.count.treeNew > 0 && ms.count.foot > 0 && ms.area.paving > 0 && (m.parts||[]).length > 0, dir + ': במודל יש עצים (' + ms.count.treeNew + '), מבנים (' + ms.count.foot + '), חלקי בניין (' + (m.parts||[]).length + ') וריצוף (' + ms.area.paving + ' מ"ר)');
@@ -63,7 +65,8 @@ for(const dir of sets){
       ok(sum === t.total && sv === t.total && t.legend.every(g => g.why) && t.cal.median < .5, dir + ': סקר העצים מהנספח: ' + t.total + ' עצים (' + t.legend.map(g => t.counts[g.id] + ' ' + g.label).join(', ') + "), לכל צבע נימוק, עיגון " + t.cal.median + " מ'");
       if(t.basement) ok(t.basement.rings >= 1 && t.basement.area > 1000 && (m.lines.bline||[]).length === t.basement.rings, dir + ': קו המרתף מתוכנית המרתף: ' + t.basement.rings + ' טבעות, ' + t.basement.area + ' מ"ר, חלל ' + t.basement.holes + ' מ"ר'); }
     if(man.vector){ const v = man.vector.cal; ok(v.within05 >= .9 && v.gridRotDiff < .1, dir + ': ' + man.vector.pdf + ' מעוגן לתב"ע (סטייה חציונית ' + v.median + " מ', " + Math.round(v.within05*100) + '% עד חצי מטר, הסיבוב זהה לרשת הגיליון עד ' + v.gridRotDiff + '°)'); }
-    if(man.taba) ok(true, dir + ': מגרשים מהתב"ע או מהשכבה העירונית (בלי שרטוט לכייל)');
+    if(man.booklet) ok(true, dir + ': המגרשים מ-Xplan, העיגון נבדק מול קווי המגרש בשרטוט');
+    else if(man.taba) ok(true, dir + ': מגרשים מהתב"ע או מהשכבה העירונית (בלי שרטוט לכייל)');
     else if(man.ifc) ok(ds.length > 3 && ds[ds.length >> 1] < 0.05, dir + ': המגרש במודל הוא המגרש של התב"ע (סטייה חציונית ' + (ds[ds.length >> 1]||0).toFixed(2) + " מ'). מיקום הבניין: הערכה, לפי צורת קומת החניה");
     else if(man.raster){ const c = man.cal || {}, dr = c.drawn;
       if(dr) ok(dr.share >= 0.7 && dr.within05 >= 0.8 && dr.within1 >= 0.9, dir + ': התמונה מעוגנת למגרשי התב"ע (' + Math.round(dr.share*100) + '% מהצלעות מצוירות בתמונה; מהן ' + Math.round(dr.within05*100) + '% עד חצי מטר מהקו, ' + Math.round(dr.within1*100) + '% עד מטר)');
