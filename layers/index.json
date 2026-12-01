@@ -185,11 +185,12 @@
  },
  "1844": {
   "dir": "layers/1844",
-  "title": "תב/1844, פארק לכיש, מגרש 502: לפי התב\"ע",
-  "date": "01.12.2026",
+  "title": "תב/1844, מגרש 502: מגיליון תוכנית הבינוי",
+  "date": "",
   "renewal": true,
   "raster": true,
-  "taba": true
+  "booklet": true,
+  "sheet": true
  },
  "1845": {
   "dir": "layers/1845",

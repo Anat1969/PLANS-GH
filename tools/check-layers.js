@@ -36,6 +36,9 @@ for(const dir of sets){
   ok(lat > 31.74 && lat < 31.85 && lng > 34.6 && lng < 34.72, dir + ': המודל ממוקם באשדוד (' + lat.toFixed(5) + ', ' + lng.toFixed(5) + ')');
   ok(Math.hypot(back[0]-m.e0, back[1]-m.n0) < 0.05, dir + ': המרה לרשת ישראל ובחזרה מדויקת עד 5 ס"מ');
   if(man.booklet){ const fdb = JSON.parse(fs.readFileSync(path.join(root, dir, 'floors.json'), 'utf8')), g = fdb.georef || {};
+    if(g.sheetScale){ const meds = Object.values(g.median).filter(v => v != null);   // a printed sheet (tools/sheet-model.py): every plan on the lot line, the cores register the floors
+      ok(ms.count.foot > 0 && fdb.buildings.length > 0 && fdb.buildings.every(b => b.floors.length > 1 && b.src) && Math.max(...meds) < 1.5 && (fdb.basement || []).every(b => b.src), dir + ': מגיליון מודפס: ' + fdb.buildings.length + ' בניינים, ' + fdb.buildings.map(b => b.floors.length).join('/') + ' קומות, קנה מידה ' + g.sheetScale + ', כל תוכנית עד ' + Math.max(...meds) + " מ' מקו המגרש"); }
+    else
     ok(ms.count.foot > 0 && fdb.buildings.length > 0 && fdb.buildings.every(b => b.floors.length > 1 && b.src) && g.median < 0.5 && Math.min(...g.iou) > 0.95, dir + ': מהחוברת לוועדה: ' + fdb.buildings.length + ' בניינים, ' + fdb.buildings.map(b => b.floors.length).join('/') + ' קומות, עיגון לקווי המגרש (IoU ' + Math.min(...g.iou) + ', חציון ' + g.median + " מ')"); }
   else if(man.taba){ const fdt = JSON.parse(fs.readFileSync(path.join(root, dir, 'floors.json'), 'utf8'));
     ok(m.lines.plot.length > 0 && fdt.estimate && fdt.buildings.every(b => b.src && b.total > 0 && b.top > 0), dir + ': מודל מהתב"ע: ' + m.lines.plot.length + ' מגרשים, ' + fdt.buildings.length + ' נפחים עם מקור, מסומן הערכה'); }
@@ -104,7 +107,7 @@ for(const dir of sets){
     ok(!out.length, dir + ': כל בניין יושב בתוך המגרש שלו בתב"ע' + (out.length ? ' (חורג: ' + out.join(', ') + ')' : ''));
     if(concept){ const decl = concept.towers.map(t => String(t.lot)); ok(high.every(h => decl.includes(h.split(' ')[0])), dir + ': בניין שגבוה מהתב"ע המאושרת מוצהר כתוספת קומות של התב"ע המוצעת' + (high.length ? ' (' + high.join(', ') + ')' : '')); }
     else ok(!high.length, dir + ': אף בניין לא גבוה מהגובה המרבי בתב"ע' + (high.length ? ' (' + high.join(', ') + ')' : ''));
-    ok(fd.buildings.filter(b => b.fit.median != null).every(b => b.fit.median < 0.6), dir + ': עיגון הקומות לקווי המגרש (סטייה חציונית ' + fd.buildings.filter(b => b.fit.median != null).map(b => b.id + ' ' + b.fit.median).join(', ') + " מ')");
+    ok(fd.buildings.filter(b => b.fit.median != null).every(b => b.fit.median < (fd.georef && fd.georef.sheetScale ? 1.0 : 0.6)), dir + ': עיגון הקומות לקווי המגרש' + (fd.georef && fd.georef.sheetScale ? ' (גיליון מודפס מוקטן: עד 1 מ\')' : '') + ' (סטייה חציונית ' + fd.buildings.filter(b => b.fit.median != null).map(b => b.id + ' ' + b.fit.median).join(', ') + " מ')");
     ok(fs.statSync(ff).size < 1.5e6, dir + ': floors.json ' + (fs.statSync(ff).size/1e3).toFixed(0) + 'KB');
   }
   const lf = path.join(root, dir, 'levels.json');
