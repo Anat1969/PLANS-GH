@@ -125,15 +125,15 @@ function build(el, D, BLD, CM, RT, S, BT, TV){
      נפח שמרכזו בתוך תוכנית בינוי או מודל שלה לא מצויר: המודל המפורט מחליף אותו, והיתרה נשארת (בלי חפיפה).
      שלוש רשתות: מאושר, בתכנון ומבני ציבור. הצבע לפי המצב (setMode): היום שקוף, מתוכנן לפי הייעוד, אחרי המחשה */
   const RN = { A:mkBuf(), P:mkBuf(), U:mkBuf() }; let rnCount = 0, rnSkip = 0;
-  function mkBuf(){ return { p:[], n:[], c:[], uv:[] }; }
-  [RT, TV].forEach(R => { if(!R || !R.features) return; const [o0, o1] = R.origin, k = R.scale, rnFoot = [];
-    R.features.forEach(([pi, stage, cat, base, top, flat]) => { const r = []; for(let i = 0; i < flat.length; i += 2) r.push(xy([o0 + flat[i]*k, o1 + flat[i+1]*k]));
+  function mkBuf(){ return { p:[], n:[], c:[], uv:[], meta:[] }; }
+  [RT, TV].forEach((R, ri) => { if(!R || !R.features) return; const [o0, o1] = R.origin, k = R.scale, rnFoot = [];
+    R.features.forEach(([pi, stage, cat, base, top, flat, lot]) => { const r = []; for(let i = 0; i < flat.length; i += 2) r.push(xy([o0 + flat[i]*k, o1 + flat[i+1]*k]));
       if(r.length < 3 || top - base < .5) return;
       let mx = 0, my = 0; r.forEach(q => { mx += q[0]; my += q[1]; }); mx /= r.length; my /= r.length;
       if(fbox.some((b, i) => mx > b[0] && mx < b[2] && my > b[1] && my < b[3] && inPoly(mx, my, foot[i]))){ rnSkip++; return; }
       const B = cat === 'public' ? RN.U : stage === 'planning' ? RN.P : RN.A, col = sc(COL[cat] || (S && S.NEUTRAL) || '#d9d8d4');
       let ar = 0; r.forEach((a, i) => { const b = r[(i+1)%r.length]; ar += a[0]*b[1] - b[0]*a[1]; }); if(ar < 0) r.reverse();
-      let run = 0;
+      let run = 0; B.meta.push({ t0:B.p.length/9, plan:R.plans[pi], lot:lot == null ? '' : String(lot), stage, cat, base, top, src:ri ? 'taba' : 'renewal', info:R.info && R.info[R.plans[pi]] });
       r.forEach((a, i) => { const b = r[(i+1)%r.length], L = Math.hypot(b[0]-a[0], b[1]-a[1]) || 1, nx = (b[1]-a[1])/L, ny = -(b[0]-a[0])/L;
         B.p.push(a[0], base, -a[1], b[0], base, -b[1], b[0], top, -b[1], a[0], base, -a[1], b[0], top, -b[1], a[0], top, -a[1]); for(let q = 0; q < 6; q++){ B.n.push(nx, 0, -ny); B.c.push(col.r, col.g, col.b); }
         B.uv.push(run, base, run + L, base, run + L, top, run, base, run + L, top, run, top); run += L; });   // UV במטרים, כמו ExtrudeGeometry
@@ -167,7 +167,7 @@ function build(el, D, BLD, CM, RT, S, BT, TV){
   Object.entries(RN).forEach(([k, B]) => { if(!B.p.length) return; const g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute(B.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(B.n, 3));
     g.setAttribute('color', new T.Float32BufferAttribute(B.c, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(B.uv, 2));
-    const m = new T.Mesh(g, M.ghost); m.renderOrder = 2; m.castShadow = true; m.receiveShadow = true; scene.add(m); rnMesh[k] = m; });
+    const m = new T.Mesh(g, M.ghost); m.renderOrder = 2; m.castShadow = true; m.receiveShadow = true; m.userData.meta = B.meta; m.userData.buf = B; scene.add(m); rnMesh[k] = m; });
   const exOut = { p:[], n:[] }, exIn = { p:[], n:[] }, pubOut = { p:[], n:[] }, pubIn = { p:[], n:[] };
   if(BLD && BLD.tiles && PM && PM.itm2wgs){ const TL = BLD.tile;
     for(const k in BLD.tiles){ const [tx, ty] = k.split('_').map(Number);
@@ -250,7 +250,7 @@ function build(el, D, BLD, CM, RT, S, BT, TV){
     ctl.update(); setSun(); renderer.render(scene, cam);
   }
   function resize(){ const r = el.getBoundingClientRect(); if(r.width < 10) return; renderer.setSize(r.width, r.height, false); cam.aspect = r.width/r.height; cam.updateProjectionMatrix(); }
-  window.addEventListener('resize', resize); resize(); raf = requestAnimationFrame(frame);
+  window.addEventListener('resize', resize); const ro = window.ResizeObserver ? new ResizeObserver(resize) : null; if(ro) ro.observe(el); resize(); raf = requestAnimationFrame(frame);
 
   function focus(it){
     if(!it || !it.c) return;
@@ -284,12 +284,39 @@ function build(el, D, BLD, CM, RT, S, BT, TV){
   }
   let thumbR = null;
   items.forEach(it => { it.span = spanOf(it, xy); });
+  /* לחיצה על נפח (ענת, 04.12.2026: "ללחוץ על בניין ולקבל את כל הזכויות שלו בדיוק לפי טבלה 5"):
+     נפח התחדשות: המגרש שלו (data/renewal-twin.json, עמודה 7) ← שורת טבלה 5 (data/renewal-rights.json).
+     נפח של תוכנית בינוי או המודל שלה: דף התוכנית. הבחירה: קו מתאר שחור סביב הנפח (התקן: בחירה = הילה שחורה) */
+  const meshItem = new Map(); meshesOf.forEach((ms, it) => ms.forEach(x => meshItem.set(x, it)));
+  const tikItem = {}; items.forEach(it => { tikItem[String(it.p.tik)] = it; });
+  const ray = new T.Raycaster(), ndc = new T.Vector2();
+  function pickAt(cx, cy){
+    const r = renderer.domElement.getBoundingClientRect(); ndc.set((cx - r.left)/r.width*2 - 1, -((cy - r.top)/r.height)*2 + 1); ray.setFromCamera(ndc, cam);
+    const vis = o => { for(let q = o; q; q = q.parent) if(!q.visible) return false; return true; };
+    const tg = [...Object.values(rnMesh), ...meshItem.keys()].filter(vis); modelG.traverse(o => { if(o.isMesh && vis(o)) tg.push(o); });
+    const h = ray.intersectObjects(tg, false)[0]; if(!h) return null;
+    const o = h.object;
+    if(o.userData.meta){ const M = o.userData.meta, f = h.faceIndex; let lo = 0, hi = M.length - 1; while(lo < hi){ const mid = (lo + hi + 1) >> 1; if(M[mid].t0 <= f) lo = mid; else hi = mid - 1; }
+      const t1 = lo + 1 < M.length ? M[lo + 1].t0 : o.userData.buf.p.length/9; return Object.assign({ kind:'volume', mesh:o, t1 }, M[lo]); }
+    if(meshItem.has(o)) return { kind:'plan', it:meshItem.get(o) };
+    for(let q = o; q; q = q.parent){ const k = Object.keys(modelByTik).find(t => modelByTik[t] === q); if(k && tikItem[k]) return { kind:'plan', it:tikItem[k] }; }
+    return null;
+  }
+  let hl = null;
+  function highlight(v){
+    if(hl){ scene.remove(hl); hl.geometry.dispose(); hl = null; }
+    if(!v || v.kind !== 'volume') return;
+    const P = v.mesh.userData.buf.p.slice(v.t0*9, v.t1*9), g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
+    hl = new T.LineSegments(new T.EdgesGeometry(g, 20), new T.LineBasicMaterial({ color:0x000000, depthTest:false, transparent:true })); hl.renderOrder = 20; g.dispose(); scene.add(hl);
+  }
   setMode('build');
-  return { items, focus, zoom, isolate, get only(){ return only; }, home, thumb, setMode, setPublic, get mode(){ return mode; }, get pub(){ return pub; }, exists:exCount, renewal:{ shown:rnCount, replaced:rnSkip, plans:RT ? RT.plans.length : 0 },
+  return { items, focus, zoom, isolate, pickAt, highlight, isClick:e => !stdUI || stdUI.guard.isClick(e), canvas:renderer.domElement,
+    zoomBy(l){ if(stdUI) stdUI.zoomAt(ctl.target.clone(), l, 350); }, key(k, shift){ renderer.domElement.dispatchEvent(new KeyboardEvent('keydown', { key:k, shiftKey:!!shift, bubbles:true })); },
+    get auto(){ return ctl.autoRotate; }, get only(){ return only; }, home, thumb, setMode, setPublic, get mode(){ return mode; }, get pub(){ return pub; }, exists:exCount, renewal:{ shown:rnCount, replaced:rnSkip, plans:RT ? RT.plans.length : 0 },
     pause(on){ if(on && !paused){ paused = true; pauseAt = performance.now(); } else if(!on && paused){ t0 += performance.now() - pauseAt; paused = false; } return paused; },
     get paused(){ return paused; }, setAuto(on){ ctl.autoRotate = on; },
     setHour(h){ const now = performance.now(); t0 = now - (h - H0)/(H1 - H0)*DAY_S*1000; if(paused) pauseAt = now; },   // לבדיקה ולצילום
-    dispose(){ dead = true; if(stdUI) stdUI.unbind(); cancelAnimationFrame(raf); window.removeEventListener('resize', resize); ctl.dispose(); renderer.dispose(); if(thumbR) thumbR.dispose(); renderer.domElement.remove(); } };
+    dispose(){ dead = true; if(ro) ro.disconnect(); if(stdUI) stdUI.unbind(); cancelAnimationFrame(raf); window.removeEventListener('resize', resize); ctl.dispose(); renderer.dispose(); if(thumbR) thumbR.dispose(); renderer.domElement.remove(); } };
 }
 function centerOf(it, xy){
   const q = it.fs.length ? it.fs.flatMap(f => f.r) : (it.geo ? [[it.geo.lng, it.geo.lat]] : []); if(!q.length) return null;
@@ -358,6 +385,47 @@ function streets(T, scene, xy){
     scene.add(new T.LineSegments(geo, new T.LineBasicMaterial({ color:0x9a978f }))); }).catch(() => {});
 }
 
+/* ── הזכויות של מגרש לפי טבלה 5 (data/renewal-rights.json, tools/urban-standard/renewal-rights.py) ── */
+const T5 = [['use','ייעוד'],['lot_size','שטח המגרש','מ"ר'],['units','יחידות דיור'],['density_per_dunam','צפיפות','יח"ד לדונם'],
+  ['main_above','שטח עיקרי מעל הקרקע','מ"ר'],['service_above','שטח שירות מעל הקרקע','מ"ר'],['main_below','שטח עיקרי מתחת לקרקע','מ"ר'],['service_below','שטח שירות מתחת לקרקע','מ"ר'],
+  ['total_area','סך שטחי הבנייה','מ"ר'],['building_pct','אחוזי בנייה','%'],['residential_main','מגורים, עיקרי','מ"ר'],['residential_service','מגורים, שירות','מ"ר'],
+  ['commercial_main','מסחר, עיקרי','מ"ר'],['commercial_service_above','מסחר, שירות מעל הקרקע','מ"ר'],['commercial_service','מסחר, שירות','מ"ר'],['commercial_total','מסחר, סך הכול','מ"ר'],
+  ['employment_main','תעסוקה, עיקרי','מ"ר'],['public_main','ציבור, עיקרי','מ"ר'],['public_in_lot_use','שימוש ציבורי במגרש'],['public_in_lot_main','ציבור במגרש, עיקרי','מ"ר'],
+  ['public_in_lot_service_above','ציבור במגרש, שירות מעל הקרקע','מ"ר'],['public_in_lot_total','ציבור במגרש, סך הכול','מ"ר'],['maintenance_building_main','מבנה תחזוקה, עיקרי','מ"ר'],
+  ['coverage_pct','תכסית','%'],['floors_above','קומות מעל הקרקע'],['floors_below','קומות מתחת לקרקע'],['podium_floors','קומות מסד'],['midrise_floors','קומות המבנה המרקמי'],
+  ['height_m','גובה מרבי',"מ'"],['floor_height_m','גובה קומה',"מ'"],['max_floor_m2','שטח קומה מרבי','מ"ר'],['floors_note','קומות: הערה'],
+  ['building_lines','קווי בניין'],['setback_note','קווי בניין'],['balconies','מרפסות','מ"ר'],['balconies_m2','שטח מרפסות','מ"ר'],['balconies_area','שטח מרפסות','מ"ר'],['balconies_note','מרפסות: הערה'],
+  ['micro_55_min','דירות זעירות (עד 55 מ"ר), לפחות'],['small_75_min','דירות קטנות (עד 75 מ"ר), לפחות'],['affordable_rental_units','דיור להשכרה'],['unit_mix','תמהיל'],
+  ['avg_unit_m2_after','דירה ממוצעת אחרי','מ"ר'],['units_before_est','דירות לפני (הערכה)'],['avg_unit_m2_before_est','דירה ממוצעת לפני (הערכה)','מ"ר'],
+  ['breakdown','פירוט לפי שימוש'],['other_in_lot','עוד במגרש'],['existing','מבנה קיים'],['notes','הערות'],['note','הערה']];
+const T5_SKIP = new Set(['lot', 'lot_label', 'title', 'ref']);
+const T5_SUB = { residential:'מגורים', commercial:'מסחר', employment:'תעסוקה', public:'ציבור', micro:'זעירות', small:'קטנות', medium:'בינוניות', large:'גדולות', use:'שימוש', total:'סך הכול', note:'הערה' };
+const T5_LBL = Object.fromEntries(T5.map(([k, l]) => [k, l]));
+function t5val(v){
+  if(v === true) return 'כן'; if(v === false) return 'לא';
+  if(typeof v === 'number') return N(v);
+  if(Array.isArray(v)) return v.map(t5val).join('<br>');
+  if(v && typeof v === 'object') return Object.entries(v).map(([k, x]) => `${H(T5_SUB[k] || T5_LBL[k] || k)}: ${x && typeof x === 'object' ? t5val(x) : t5val(x)}`).join('; ');
+  return H(v);
+}
+function rightsHtml(v, P){
+  const head = `<div class="cy-fnav"><b class="cy-rt">הזכויות לפי טבלה 5</b>${ib('', 'close', 'סגירה', 'סגירה (Esc)').replace('<button ', '<button data-rx="1" ')}</div>
+    <div class="cy-name">תוכנית ${H(v.plan)}${v.lot ? `, מגרש ${H(v.lot)}` : ''}</div>
+    <div><small>${H((v.info && v.info.title) || '')}${v.info && v.info.title ? ' · ' : ''}${v.stage === 'planning' ? 'בתכנון' : 'מאושרת'}</small></div>`;
+  const rows = P && P.lots && P.lots[v.lot];
+  if(!rows) return head + `<p class="cy-say">${v.src === 'taba' ? 'נפח של תב"ע מאושרת שאינה במודל ההתחדשות. הנפח הוא הערכה, ואין כאן טבלה 5 מפורטת.' : 'לא נמצאה שורה של טבלה 5 למגרש הזה.'}</p>
+    <p class="cy-say cy-src">הנפח: עד ${N(Math.round(v.top))} מ' (הערכה).</p>`;
+  const body = rows.map(r => {
+    const keys = Object.keys(r).filter(k => !T5_SKIP.has(k)), known = T5.map(x => x[0]).filter(k => keys.includes(k)), rest = keys.filter(k => !T5_LBL[k]);
+    const tr = k => { const d = T5.find(x => x[0] === k), L = H(d ? d[1] : k), u = d && d[2] && typeof r[k] === 'number' ? (d[2] === '%' ? '%' : ' ' + d[2]) : '';
+      return typeof r[k] === 'string' && r[k].length > 36 ? `<tr class="cy-long"><td colspan="2"><span>${L}</span>${t5val(r[k])}</td></tr>` : `<tr><th>${L}</th><td>${t5val(r[k])}${u}</td></tr>`; };
+    return `${rows.length > 1 && r.use ? `<h4>${H(r.use)}</h4>` : ''}<table class="cy-t5"><tbody>${known.concat(rest).map(tr).join('')}</tbody></table>
+      ${r.ref ? `<p class="cy-src"><b>לפי התוכנית:</b> ${H(r.ref)}</p>` : ''}`; }).join('');
+  const url = 'https://ashdod-ma-nivne.vercel.app/plan/' + encodeURIComponent(String(v.plan).replace(/\s+/g, '').replace(/\//g, '-'));
+  return head + body + `<p class="cy-src">המקור: ${H(P.source)}${P.from === 'plan_models' ? ' (סיכום של טבלה 5, לא השורה המלאה)' : ''}.</p>
+    <div class="cy-row"><a class="cy-go" href="${url}" target="_blank" rel="noopener">עמוד התוכנית ב"מה נבנה סביבי"</a></div>`;
+}
+
 /* ── הדף ── */
 const CAT_HE = { residential:'מגורים', mixed:'מגורים ומסחר', commerce:'מסחר', public:'מבני ציבור', open:'שטח פתוח', employment:'תעסוקה', hotel:'מלונאות' };
 const N = n => Number(n).toLocaleString('he-IL');
@@ -385,7 +453,7 @@ async function share(it, btn){
   try{ if(navigator.share && /Mobi|Android|iPhone/i.test(navigator.userAgent)){ await navigator.share({ title, url }); return; } }catch(e){ return; }
   let ok = false; try{ await navigator.clipboard.writeText(url); ok = true; }catch(e){}
   if(!ok) prompt('הקישור לשיתוף', url);
-  if(btn){ const t = btn.textContent; btn.textContent = 'הקישור הועתק'; setTimeout(() => { btn.textContent = t; }, 1600); }
+  if(btn){ const L = btn.querySelector('.cy-l') || btn, t = L.textContent; L.textContent = 'הועתק'; setTimeout(() => { L.textContent = t; }, 1600); }
   window._cityShared = url;
 }
 function stLabel(p){ const s = String(p.status || ''); return /הושלם/.test(s) ? 'אושרה' : /בטיפול|דחוף|בהמתנה/.test(s) ? 'בטיפול' : 'בהכנה'; }
@@ -399,12 +467,15 @@ function card(it, i){
 async function open(){
   if(document.getElementById('cityIntro')) return;
   const ov = document.createElement('div'); ov.id = 'cityIntro'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'תוכניות הבינוי של אשדוד');
-  ov.innerHTML = `<div class="cy-scene" id="cityScene"></div>
-    <header class="cy-top"><div><h1>תוכניות הבינוי של אשדוד</h1><p id="citySub">טוען את העיר</p></div>
+  /* פריסה (ענת, 04.12.2026: "כיתוב על המודל מפריע"): סרגל למעלה, המודל באמצע, ורצועה למטה. כל טקסט וכל לוח בפסים ובעמודת הצד,
+     ולא על המודל. על המודל רק כלי הניווט, כאייקונים בלי רקע ועם השם מתחת */
+  ov.innerHTML = `<header class="cy-top"><div class="cy-brand"><h1>תוכניות הבינוי של אשדוד</h1><p id="citySub">טוען את העיר</p></div>
       <div class="cy-acts"><span class="cy-modes" id="cityModes" role="tablist" aria-label="מצב">${MODES.map(([k, l, t]) => `<button data-mode="${k}" title="${H(t)}" class="${k === 'build' ? 'on' : ''}">${l}</button>`).join('')}</span>
-        <span id="cityClock" class="cy-clock"></span><button class="cy-ghost" id="cityPause" title="עצירת השמש">עצירה</button><button class="cy-ghost" id="cityHome" title="חזרה למבט על כל העיר">כל העיר</button><button class="cy-ghost" id="cityShare" title="העתקת הקישור לדף">שיתוף</button><button class="cy-go" id="cityEnter">כניסה למערכת</button></div></header>
-    <div class="cy-legend" id="cityLegend" aria-live="polite"></div>
-    <div class="cy-strip" id="cityStrip"><div class="cy-track" id="cityTrack"></div></div>`;
+        <span id="cityClock" class="cy-clock" title="השמש לפי התאריך והשעה. יום עובר בכ-20 שניות, וכל יום מתקדם חודש"></span>${ib('cityPause', 'pause', 'עצירה', 'עצירת השמש והסיבוב')}${ib('cityShare', 'share', 'שיתוף', 'העתקת הקישור לדף')}<button class="cy-go" id="cityEnter">כניסה למערכת</button></div></header>
+    <aside class="cy-side" id="citySide" hidden></aside>
+    <div class="cy-scene" id="cityScene"><div class="cy-nav" role="toolbar" aria-label="ניווט במפה">${ib('cityIn', 'plus', 'קרוב', 'זום פנימה (+)')}${ib('cityOut', 'minus', 'רחוק', 'זום החוצה (-)')}${ib('cityNorth', 'north', 'צפון', 'צפון למעלה (N)')}${ib('cityRot', 'rotate', 'סיבוב', 'סיבוב אוטומטי של העיר')}${ib('cityHome', 'home', 'כל העיר', 'חזרה למבט על כל העיר (0)')}${ib('cityFull', 'full', 'מסך מלא', 'מסך מלא (F)')}</div></div>
+    <div class="cy-dock"><div class="cy-bar"><div class="cy-legend" id="cityLegend" aria-live="polite"></div></div>
+    <div class="cy-strip" id="cityStrip"><div class="cy-track" id="cityTrack"></div></div></div>`;
   document.body.appendChild(ov); document.body.classList.add('city-open');
   ov.querySelector('#cityEnter').onclick = close;
   let RT0 = null, TV0 = null;
@@ -430,7 +501,7 @@ async function open(){
       : m === 'plan' ? uses.map(([k, t]) => sw(COL[k], t)).concat(sw('#cfcdc7', 'בתכנון', 'opacity:.55;outline:1px dashed #999'))
       : [sw('#f3f0ea', 'מאושר', 'outline:1px solid #bbb;background-image:linear-gradient(#53606c 0 0);background-size:5px 6px;background-position:3px 3px;background-repeat:no-repeat'), sw('#cfcdc7', 'בתכנון', 'opacity:.55;outline:1px dashed #999'), sw('#cfccc4', 'קיים')];
     lg.innerHTML = a.join('') + `<button type="button" id="cityPub" aria-pressed="${st.pub}" title="מבני הציבור הקיימים בחום בהיר, והנפח שמותר לפי התב"ע (603-0828491 ומגרשי הציבור בכל תב"ע) בחום כהה שקוף מעליהם: רואים את הגדילה"><i style="background:#e7cfae"></i><i style="background:#7a4f28;opacity:.75"></i>מבני ציבור: היום והתב"ע</button>`
-      + `<span class="cy-q" tabindex="0" title="נפחי התב"ע לפי טבלה 5 והתשריט, וגובה המבנים הקיימים לפי השטח: הערכה. צבעי הייעוד ממשבצות המקרא בתשריטי מבא"ת (התקן המשותף). מלונאות: צבע לבדיקה. במצב אחרי החזיתות הן המחשה, לא התכנון של המבנים.">?</span>`;
+      + `<span class="cy-qq" tabindex="0" title="נפחי התב"ע לפי טבלה 5 והתשריט, וגובה המבנים הקיימים לפי השטח: הערכה. צבעי הייעוד ממשבצות המקרא בתשריטי מבא"ת (התקן המשותף). מלונאות: צבע לבדיקה. במצב אחרי החזיתות הן המחשה, לא התכנון של המבנים. לחיצה על נפח: הזכויות של המגרש לפי טבלה 5."><span class="cy-q">?</span>הסבר</span>`;
     lg.querySelector('#cityPub').onclick = e => { const on = st.setPublic(!st.pub); e.currentTarget.setAttribute('aria-pressed', on); }; };
   legend();
   // מהתוכנית האחרונה לראשונה (מספר התוכנית בסדר יורד), מעבר אחד ועצירה בסוף
@@ -445,7 +516,7 @@ async function open(){
   setTimeout(() => idle(nextThumb), 400);
   let sel = -1, hover = false, pos = 0, last = performance.now();
   const pick = i => { if(sel === i) return; sel = i; st.focus(it[i]); st.setAuto(true); track.querySelectorAll('.cy-card').forEach(c => c.classList.toggle('on', +c.dataset.i === i));
-    const p = it[i].p; let b = ov.querySelector('.cy-info'); if(!b){ b = document.createElement('div'); b.className = 'cy-info'; ov.appendChild(b); }
+    const p = it[i].p; let b = ov.querySelector('.cy-info'); if(!b){ b = document.createElement('div'); b.className = 'cy-info'; ov.querySelector('.cy-bar').prepend(b); }
     b.innerHTML = `<div class="cy-name">${H(window.projName ? window.projName(p) : p.planNum)}</div><div><small>${H(stLabel(p))}${it[i].model ? ' · יש מודל' : ''}</small></div>
       <p class="cy-say">${H(sentence(it[i]) || (it[i].model ? 'במצב "אחרי" מוצג המודל של תוכנית הבינוי.' : it[i].fs.length ? '' : !it[i].c ? 'אין עדיין מיקום על המפה.' : 'בלי נפח במקור. מוצג המגרש בלבד.'))}</p><p class="cy-say cy-purpose"></p>
       ${it[i].render && RENDERS[pnum(p)] ? '<small class="muted">ההדמיה: מתוך חומרי התוכנית שהוגשו לעירייה.</small>' : ''}
@@ -462,15 +533,15 @@ async function open(){
   /* דף התוכנית בתוך המודל התאום (ענת, 29.11.2026: "ייפתח מיד התיק, ובדף הראשון ההדמיה שלו. אותה מפה, אותם פרויקטים, רק בזום אין"):
      לחיצה על כרטיס מתקרבת לתוכנית באותה סצנה, ופותחת את הדף הראשון של התיק: ההדמיה, העובדות, והאפשרויות של התוכנית הזו.
      המודל המפורט (כשיש) והתיק המלא נפתחים משם. #city=<מספר>&plan פותח ישר לדף */
-  let cur = -1;
+  let cur = -1; const side = ov.querySelector('#citySide');
   const planOrder = order.map(x => it.indexOf(x)).filter(i => it[i].c || it[i].render);
   const hasModel = x => !!(window.LAYER_SETS && window.LAYER_SETS[(window.planSetKey ? planSetKey(x.p) : String(x.p.tik))]);
   function planPage(i){
     const x = it[i], p = x.p; cur = i; sel = i; ov.classList.add('cy-plan'); ov.querySelector('.cy-info')?.remove();
     track.querySelectorAll('.cy-card').forEach(c => c.classList.toggle('on', +c.dataset.i === i));
-    st.setAuto(false); if(x.c) st.zoom(x); if(st.only) st.isolate(x);
+    st.setAuto(false); if(x.c) st.zoom(x); if(st.only) st.isolate(x); try{ rotSync(); }catch(e){}
     const img = x.render || x.thumb || (x.c ? (x.thumb = st.thumb(x)) : ''), k = planOrder.indexOf(i);
-    let f = ov.querySelector('.cy-file'); if(!f){ f = document.createElement('section'); f.className = 'cy-file'; f.setAttribute('aria-label', 'דף התוכנית'); ov.appendChild(f); }
+    closeRights(true); let f = ov.querySelector('.cy-file'); if(!f){ f = document.createElement('section'); f.className = 'cy-file'; f.setAttribute('aria-label', 'דף התוכנית'); side.appendChild(f); } side.hidden = false;
     f.innerHTML = `<div class="cy-fnav"><button class="cy-ghost" data-pp="-1" title="התוכנית הקודמת"${k <= 0 ? ' disabled' : ''}>›</button><small>${k + 1} מתוך ${planOrder.length}</small><button class="cy-ghost" data-pp="1" title="התוכנית הבאה"${k >= planOrder.length - 1 ? ' disabled' : ''}>‹</button><button class="cy-ghost cy-x" data-pp="home" title="חזרה לכל העיר">כל העיר</button></div>
       <div class="cy-name">${H(window.projName ? window.projName(p) : p.planNum)}</div>
       <div><small>${H(stLabel(p))}${hasModel(x) ? ' · יש מודל מפורט' : ''}</small></div>
@@ -482,7 +553,7 @@ async function open(){
     if(window.planStreetName) window.planStreetName(p).then(ch => { const q = f.querySelector('.cy-name'); if(ch && q && cur === i) q.textContent = window.projName(p); });
     purposeOf(p).then(t => { const q = f.querySelector('.cy-purpose'); if(q && cur === i && t) q.textContent = 'מטרת התב"ע: ' + t; });
   }
-  function leavePlan(){ cur = -1; ov.classList.remove('cy-plan'); ov.querySelector('.cy-file')?.remove(); if(st.only) st.isolate(null); st.setAuto(true); }
+  function leavePlan(){ cur = -1; ov.classList.remove('cy-plan'); ov.querySelector('.cy-file')?.remove(); side.hidden = !side.children.length; if(st.only) st.isolate(null); st.setAuto(true);  try{ rotSync(); }catch(e){} }
   ov.addEventListener('click', e => { const b = e.target.closest('[data-pp]'); if(!b || cur < 0) return; const a = b.dataset.pp, x = it[cur];
     if(a === 'home'){ leavePlan(); ov.querySelector('#cityHome').click(); }
     else if(a === 'only'){ b.setAttribute('aria-pressed', st.isolate(st.only ? null : x)); }
@@ -494,18 +565,50 @@ async function open(){
   ov.querySelector('#cityModes').onclick = e => { const b = e.target.closest('[data-mode]'); if(b) showMode(b.dataset.mode); };
   strip.onmouseenter = () => { hover = true; }; strip.onmouseleave = () => { hover = false; last = performance.now(); };
   strip.addEventListener('wheel', e => { pos += e.deltaY || e.deltaX; e.preventDefault(); }, { passive:false });
-  ov.querySelector('#cityPause').onclick = e => { const p = st.pause(!st.paused); e.target.textContent = p ? 'המשך' : 'עצירה'; };
-  ov.querySelector('#cityShare').onclick = e => share(null, e.target);
+  ov.querySelector('#cityPause').onclick = e => { const b = e.currentTarget, p = st.pause(!st.paused); st.setAuto(!p && cur < 0); b.innerHTML = svg(p ? 'play' : 'pause') + `<span class="cy-l">${p ? 'המשך' : 'עצירה'}</span>`; b.setAttribute('aria-label', p ? 'המשך' : 'עצירה'); };
+  ov.querySelector('#cityShare').onclick = e => share(null, e.currentTarget);
+  // כלי הניווט: אותן פעולות כמו במקלדת (חוזה האינטראקציה המשותף)
+  ov.querySelector('#cityIn').onclick = () => st.zoomBy(1); ov.querySelector('#cityOut').onclick = () => st.zoomBy(-1);
+  ov.querySelector('#cityNorth').onclick = () => { st.setAuto(false); st.key('n'); };
+  const rotBtn = ov.querySelector('#cityRot'), rotSync = () => rotBtn.setAttribute('aria-pressed', st.auto); rotSync();
+  rotBtn.onclick = () => { st.setAuto(!st.auto); rotSync(); };
+  ov.querySelector('#cityFull').onclick = () => { const d = document; if(d.fullscreenElement) d.exitFullscreen && d.exitFullscreen(); else ov.requestFullscreen && ov.requestFullscreen(); };
+  /* לחיצה על נפח במודל: נפח התחדשות פותח את הזכויות של המגרש לפי טבלה 5, נפח של תוכנית בינוי פותח את הדף שלה. לחיצה על שטח ריק מבטלת */
+  st.canvas.addEventListener('click', e => { if(!st.isClick(e)) return; const v = st.pickAt(e.clientX, e.clientY); rotSync();
+    if(!v){ if(ov.querySelector('.cy-rights')) closeRights(); return; }
+    if(v.kind === 'plan'){ planPage(it.indexOf(v.it)); return; }
+    showRights(v); });
+  st.canvas.addEventListener('pointerdown', () => setTimeout(rotSync, 0));
+  let RIGHTS = null;
+  const rightsData = () => RIGHTS || (RIGHTS = fetch('data/renewal-rights.json?v=1204a').then(r => r.json()).catch(() => ({ plans:{} })));
+  function closeRights(silent){ const r = ov.querySelector('.cy-rights'); if(r) r.remove(); st.highlight(null); if(silent) return;
+    if(cur >= 0) planPage(cur); else side.hidden = !side.children.length; }
+  async function showRights(v){
+    st.highlight(v); st.setAuto(false); rotSync();
+    if(cur >= 0){ cur = -1; ov.classList.remove('cy-plan'); ov.querySelector('.cy-file')?.remove(); }
+    let r = ov.querySelector('.cy-rights'); if(!r){ r = document.createElement('section'); r.className = 'cy-rights'; r.setAttribute('aria-label', 'הזכויות לפי טבלה 5'); side.appendChild(r); }
+    side.hidden = false; r.innerHTML = '<p class="cy-say">טוען את טבלה 5</p>';
+    const D = await rightsData(); if(!r.isConnected) return;
+    r.innerHTML = rightsHtml(v, D.plans && D.plans[v.plan]);
+    r.querySelector('[data-rx]').onclick = () => closeRights(); }
   const want = ((location.hash.match(/^#city=(\d+)/) || [])[1]); if(want){ const k = it.findIndex(x => pnum(x.p) === want); if(k >= 0){ if(/&plan\b/.test(location.hash)) planPage(k); else pick(k); } }
-  ov.querySelector('#cityHome').onclick = () => { if(cur >= 0) leavePlan(); try{ history.replaceState(null, '', '#city'); }catch(e){} sel = -1; st.home(); ov.querySelector('.cy-info')?.remove(); track.querySelectorAll('.cy-card.on').forEach(c => c.classList.remove('on')); };
+  ov.querySelector('#cityHome').onclick = () => { if(cur >= 0) leavePlan(); closeRights(true); side.hidden = !side.children.length; try{ history.replaceState(null, '', '#city'); }catch(e){} sel = -1; st.home(); ov.querySelector('.cy-info')?.remove(); track.querySelectorAll('.cy-card.on').forEach(c => c.classList.remove('on')); };
   const roll = now => { if(!document.getElementById('cityIntro')) return; requestAnimationFrame(roll);
     const dt = now - last; last = now; if(!hover && !st.paused) pos += dt*.03;
     const max = Math.max(0, track.scrollWidth - strip.clientWidth); pos = Math.max(0, Math.min(max, pos)); track.style.transform = `translateX(${-pos}px)`; };   // בלי לולאה: נעצרת בתוכנית הראשונה
   requestAnimationFrame(roll);
   document.addEventListener('keydown', esc);
 }
+const ICO = { plus:'<path d="M8 3v10M3 8h10"/>', minus:'<path d="M3 8h10"/>', north:'<path d="M8 1.8l3.6 11.4L8 10.6l-3.6 2.6z"/>',
+  rotate:'<path d="M13.2 8.6A5.2 5.2 0 1 1 11.8 4.3"/><path d="M12.6 1.8v2.8H9.8"/>', home:'<path d="M2 8.2L8 3l6 5.2"/><path d="M4 7v6.5h8V7"/>',
+  full:'<path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/>', pause:'<path d="M5.5 3v10M10.5 3v10"/>', play:'<path d="M5 2.8l8 5.2-8 5.2z"/>',
+  share:'<circle cx="12" cy="3.5" r="1.7"/><circle cx="4" cy="8" r="1.7"/><circle cx="12" cy="12.5" r="1.7"/><path d="M5.5 7.2l5-2.8M5.5 8.8l5 2.8"/>',
+  close:'<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>' };
+const svg = n => `<svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]}</svg>`;
+/** כפתור אייקון בלי רקע, והשם כתוב מתחתיו (ענת, 04.12.2026: "יש אייקונים שרצוי לכתוב מה הם") */
+const ib = (id, icon, label, title) => `<button type="button" class="cy-ib"${id ? ` id="${id}"` : ''} title="${H(title || label)}" aria-label="${H(label)}">${svg(icon)}<span class="cy-l">${H(label)}</span></button>`;
 const MODES = [['exist', 'היום', 'המבנים הקיימים בעיר (GIS עירוני, גובה סמלי). מה שמתוכנן מופיע שקוף מאוד'], ['plan', 'מתוכנן', 'כל נפחי התב"ע ותוכניות הבינוי בצבע הייעוד, לפי מקרא התשריטים. הערכה'], ['build', 'אחרי', 'המחשה: המבנים המאושרים ותוכניות הבינוי עם חזיתות. מה שעוד בתכנון באפור שקוף']];
-function esc(e){ if(e.key !== 'Escape') return; const ov = document.getElementById('cityIntro'); if(ov && ov.classList.contains('cy-plan')){ ov.querySelector('[data-pp="home"]')?.click(); return; } close(); }
+function esc(e){ if(e.key !== 'Escape') return; const ov = document.getElementById('cityIntro'); if(ov && ov.querySelector('.cy-rights')){ ov.querySelector('.cy-rights [data-rx]')?.click(); return; } if(ov && ov.classList.contains('cy-plan')){ ov.querySelector('[data-pp="home"]')?.click(); return; } close(); }
 function close(){
   const ov = document.getElementById('cityIntro'); if(!ov) return;
   document.removeEventListener('keydown', esc);
