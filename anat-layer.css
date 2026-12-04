@@ -565,3 +565,73 @@ details.nw-sc ul{margin:6px 0;padding-inline-start:18px}
 .cy-fig figcaption{font-size:11.5px;color:#666;padding-top:3px}
 .cy-file [aria-pressed="true"]{background:#111;color:#fff}
 @media (max-width:640px){ .cy-file{top:auto;bottom:8px;inset-inline:8px;width:auto;max-height:52vh} }
+
+/* דף הכניסה, פריסה חדשה (ענת, 04.12.2026: "כיתוב על המודל מפריע"): סרגל, מודל ורצועה, ועמודת צד שמזיזה את המודל.
+   שום טקסט ושום לוח לא יושבים על המודל. על המודל רק כלי הניווט: אייקונים בלי רקע, והשם כתוב מתחתיהם */
+#cityIntro{display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:auto minmax(0,1fr);background:#fff}
+#cityIntro .cy-top{position:relative;grid-row:1;grid-column:1/-1;background:#fff;padding:8px 16px;align-items:center;box-shadow:0 1px 0 #e6e4dd;z-index:2}
+#cityIntro .cy-top h1{font-size:19px}
+.cy-brand p{margin:0}
+#cityIntro .cy-scene{position:relative;grid-row:2;grid-column:2;inset:auto;min-height:0;overflow:hidden}
+#cityIntro .cy-scene canvas{position:absolute;inset:0}
+.cy-side{grid-row:2;grid-column:1;width:min(380px,34vw);overflow:auto;background:#fff;box-shadow:inset -1px 0 0 #e6e4dd;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.cy-side[hidden]{display:none}
+#cityIntro .cy-file{position:static;max-height:none;width:auto;border:0;padding:0;background:none;overflow:visible}
+.cy-dock{grid-row:3;grid-column:1/-1;background:#fff;box-shadow:0 -1px 0 #e6e4dd}
+.cy-bar{display:flex;align-items:center;gap:14px;padding:5px 16px;min-height:30px}
+#cityIntro .cy-legend{position:static;max-width:none;background:none;padding:0;margin-inline-start:auto;flex:none}
+#cityIntro .cy-info{position:static;max-width:none;flex:1 1 auto;min-width:0;border:0;background:none;padding:0;flex-direction:row;align-items:center;gap:10px;white-space:nowrap}
+#cityIntro .cy-info>*{flex:none}
+#cityIntro .cy-info .cy-say{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;margin:0}
+#cityIntro .cy-info .cy-purpose,#cityIntro .cy-info>small.muted{display:none}
+#cityIntro .cy-info .cy-row{margin:0;flex-wrap:nowrap}
+#cityIntro .cy-strip{position:relative;height:132px;background:none}
+#cityIntro .cy-track{padding:4px 10px 10px}
+#cityIntro.cy-plan .cy-strip{display:none}
+/* אייקון בלי רקע, והשם מתחת (חריג מתועד לכלל "בלי אייקונים", כמו בשורת הכלים של המודל) */
+.cy-ib{font:inherit;min-height:0;height:auto;width:auto;display:inline-flex;flex-direction:column;align-items:center;gap:1px;padding:2px 5px;background:none !important;border:0;color:#111;cursor:pointer;line-height:1;border-radius:0}
+.cy-ib svg{display:block}
+.cy-ib .cy-l{font-size:10.5px;white-space:nowrap}
+.cy-ib:hover{color:#11998e}
+.cy-ib[aria-pressed="true"]{color:#11998e}
+.cy-ib[aria-pressed="true"] .cy-l{font-weight:700}
+.cy-nav{position:absolute;top:10px;inset-inline-end:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.cy-nav .cy-ib{filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1px #fff)}
+.cy-qq{display:inline-flex;align-items:center;gap:4px;cursor:help;font-size:12px}
+/* הזכויות של המגרש לפי טבלה 5 */
+.cy-rights{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.cy-rights .cy-fnav{justify-content:space-between}
+.cy-rt{font-size:12px;color:#555;font-weight:600}
+.cy-rights h4{margin:8px 0 0;font-size:13.5px}
+.cy-t5{width:100%;border-collapse:collapse;font-size:12.5px}
+.cy-t5 th{font-weight:400;color:#555;text-align:start;padding:4px 6px 4px 0;width:48%;vertical-align:top}
+.cy-t5 td{padding:4px 0;font-weight:600;font-variant-numeric:tabular-nums;vertical-align:top}
+.cy-t5 tr{box-shadow:inset 0 -1px 0 #efeee9}
+.cy-src{margin:2px 0;font-size:11.5px;color:#555;line-height:1.45}
+.cy-rights a.cy-go{text-decoration:none;display:inline-block}
+@media (max-width:640px){
+  #cityIntro{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto}
+  #cityIntro .cy-scene{grid-column:1}
+  .cy-side{grid-row:3;grid-column:1;width:auto;max-height:46vh;box-shadow:0 -1px 0 #e6e4dd}
+  .cy-dock{grid-row:4}
+  #cityIntro .cy-top{flex-direction:row;flex-wrap:wrap;padding:6px 10px}
+  #cityIntro .cy-top h1{font-size:16px}
+  #cityIntro .cy-clock{display:none}
+  #cityIntro .cy-info .cy-say{display:none}
+  #cityIntro .cy-legend{display:flex;font-size:11px}
+  #cityIntro .cy-strip{height:118px}
+}
+.cy-t5 tr.cy-long td{font-weight:400;line-height:1.5;padding:6px 0}
+.cy-t5 tr.cy-long span{display:block;color:#555;font-size:11.5px}
+.cy-nav{gap:4px}
+@media (max-width:640px){
+  #cityIntro .cy-brand p{display:none}
+  #cityIntro .cy-acts{flex-wrap:nowrap;gap:2px}
+  #cityIntro .cy-modes{margin-inline-end:2px}
+  #cityIntro .cy-modes button{padding:5px 8px}
+  #cityIntro .cy-go#cityEnter{padding:6px 8px;font-size:12.5px}
+}
+@media (max-width:640px){
+  .cy-nav{flex-direction:row;top:6px;inset-inline-end:6px;gap:2px}
+  #cityIntro:has(.cy-rights) .cy-strip{display:none}
+}

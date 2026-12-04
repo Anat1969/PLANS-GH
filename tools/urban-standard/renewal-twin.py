@@ -4,7 +4,8 @@ table city_twin in ASHDODMAP), as the neutral grey background of the building-pl
 Usage: python3 -I tools/urban-standard/renewal-twin.py <city_twin.json> data/renewal-twin.json
   <city_twin.json> = GET {SUPABASE}/rest/v1/city_twin?select=model,updated_at&id=eq.1 (public read).
 Read-only: nothing is written to the database. Rerun after build_city_twin() in HITCHADSHUT.
-Per feature: [plan_number index, stage, cat, base, top, ring as integer microdegree offsets].
+Per feature: [plan_number index, stage, cat, base, top, ring as integer microdegree offsets, lot].
+The lot (04.12.2026) joins a clicked volume to its row in data/renewal-rights.json (table 5).
 """
 import json, sys
 src, out = sys.argv[1:3]
@@ -25,7 +26,7 @@ for f in m['massing']['features']:
         flat = []
         for x, y in ring[:-1] if ring[0] == ring[-1] else ring:
             flat += [round((x - LNG0) * 1e6), round((y - LAT0) * 1e6)]
-        feats.append([ix[p.get('plan_number') or ''], p.get('stage') or '', p.get('cat') or '', round(p.get('base') or 0, 1), round(p.get('top') or 0, 1), flat])
+        feats.append([ix[p.get('plan_number') or ''], p.get('stage') or '', p.get('cat') or '', round(p.get('base') or 0, 1), round(p.get('top') or 0, 1), flat, str(p.get('lot') if p.get('lot') is not None else '')])
 # the blue line of every renewal plan, also one without volumes (603-1510577: lots only): [plan index, stage, ring]
 bnd = []
 for f in m['boundaries']['features']:

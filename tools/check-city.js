@@ -63,7 +63,25 @@ srv.listen(0, async () => {
     ok(/#city=1913$|#city$/.test(sh), `${vp.tag}: שיתוף: ${sh}`);
     const txt = await pg.evaluate(() => document.getElementById('cityIntro').textContent);
     ok(!/דמרי|רבייב|איבריקה|ספיר התחדשות|\d{2}\.\d{2}\.\d{4}|\d{4}-\d{2}-\d{2}/.test(txt), `${vp.tag}: בדף הציבורי אין יזם ואין תאריך`);
+    // לחיצה על נפח התחדשות: הזכויות של המגרש לפי טבלה 5, בעמודת הצד ולא על המודל (ענת, 04.12.2026)
+    await pg.$eval('#cityHome', e => e.click()); await pg.waitForTimeout(1800);
+    const rt = await pg.evaluate(async () => { const c = window._city, cv = c.canvas; c.setAuto(false); c.pause(true); await new Promise(q => setTimeout(q, 2500)); const r = cv.getBoundingClientRect(); let at = null;   // המצלמה נעצרת (damping) לפני הבחירה
+      for(let y = r.top + 40; y < r.bottom - 20 && !at; y += 12) for(let x = r.left + 60; x < r.right - 20 && !at; x += 12){ const v = c.pickAt(x, y); if(v && v.kind === 'volume' && v.src === 'renewal') at = [x, y, v.plan, v.lot]; }
+      if(!at) return null; c.pause(false); const o = { clientX:at[0], clientY:at[1], bubbles:true, pointerId:1 };
+      cv.dispatchEvent(new PointerEvent('pointerdown', o)); cv.dispatchEvent(new PointerEvent('pointerup', o)); cv.dispatchEvent(new MouseEvent('click', o));
+      for(let i = 0; i < 40 && !document.querySelector('.cy-rights .cy-t5'); i++) await new Promise(q => setTimeout(q, 150));
+      const p = document.querySelector('.cy-rights'), sc = document.getElementById('cityScene').getBoundingClientRect(), sd = document.getElementById('citySide').getBoundingClientRect();
+      return { plan:at[2], lot:at[3], rows:p ? p.querySelectorAll('.cy-t5 tr').length : 0, src:!!(p && /לפי התוכנית|המקור/.test(p.textContent)), apart:sd.width > 0 && (sd.left >= sc.right - 1 || sd.bottom <= sc.top + 1 || sd.top >= sc.bottom - 1) }; });
+    ok(rt && rt.rows >= 3 && rt.src && rt.apart, `${vp.tag}: לחיצה על נפח פותחת את טבלה 5 של המגרש, עם מקור, ליד המודל ולא עליו` + (rt ? ` (${rt.plan}, מגרש ${rt.lot}, ${rt.rows} שורות)` : ''));
+    if(shots) await pg.screenshot({ path:path.join(shots, `city-${vp.tag}-rights.png`) });
+    await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);
+    ok(!(await pg.$('.cy-rights')), `${vp.tag}: Esc סוגר את הזכויות`);
+    // כלי הניווט: אייקונים בלי רקע, והשם כתוב מתחת
+    const nv = await pg.evaluate(() => [...document.querySelectorAll('.cy-nav .cy-ib')].map(b => ({ l:(b.querySelector('.cy-l') || {}).textContent, bg:getComputedStyle(b).backgroundColor })));
+    ok(nv.length >= 5 && nv.every(x => x.l && /rgba\(0, 0, 0, 0\)|transparent/.test(x.bg)), `${vp.tag}: ${nv.length} כלי ניווט, אייקון עם שם ובלי רקע: ${nv.map(x => x.l).join(', ')}`);
     ok(!errs.length, `${vp.tag}: בלי שגיאות בדף` + (errs.length ? ': ' + errs[0] : ''));
+    if(vp.width > 1000){ await pg.evaluate(() => window.closeCity()); await pg.waitForTimeout(200); await pg.$eval('.logo', e => e.click()); await pg.waitForSelector('#cityIntro .cy-card', { timeout:40000 }).catch(() => {});
+      ok(!!(await pg.$('#cityIntro')), `${vp.tag}: הלוגו של האפליקציה מחזיר למודל התאום`); }
     await pg.close();
   }
   await b.close(); srv.close();

@@ -67,6 +67,7 @@ const ICON = { moon:'<path d="M11.5 10.5A5 5 0 0 1 6 3.2a5 5 0 1 0 5.5 7.3z"/>',
   play:'<path d="M5 3l8 5-8 5z"/>', stop:'<rect x="4" y="4" width="8" height="8"/>', wind:'<path d="M2 6h8a2 2 0 1 0-2-2"/><path d="M2 9.5h11a2 2 0 1 1-2 2"/><path d="M2 13h4"/>',
   facade:'<path d="M4 14V2h8v12"/><path d="M6.5 5h1M9 5h1M6.5 8h1M9 8h1M6.5 11h1M9 11h1"/>', env:'<rect x="2.5" y="2.5" width="11" height="11" stroke-dasharray="2.2 1.6"/>',
   under:'<path d="M1.5 5h13"/><path d="M4 5v8.5h8V5"/><path d="M4 9.2h8"/>', model:'<path d="M8 2l5.5 3v6L8 14l-5.5-3V5z"/><path d="M8 8l5.5-3M8 8L2.5 5M8 8v6"/>', draw:'<path d="M3 13l1-3.5L11 2.5l2.5 2.5-7 7z"/><path d="M9.5 4l2.5 2.5"/>' };
+const IL = { 'מודל תלת־ממדי':'מודל', 'השרטוט המקורי':'שרטוט', 'מעוף הציפור':'מעוף', 'מבט על':'מבט על', 'גובה עיניים':'עיניים' };   // השם הכתוב מתחת לאייקון (ענת, 04.12.2026)
 const ic = n => `<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
 const LAYER_NAME = { site:'גבולות', build:'מבנים', road:'כבישים', park:'חניה', bike:'אופניים', walk:'ריצוף והולכי רגל', level:'קירות וגדרות', green:'גינון', trees:'עצים', shade:'הצללה ושהייה', water:'מים וניקוז', power:'חשמל ותאורה', waste:'אשפה', fire:'כיבוי אש', anno:'טקסט', exist:'קיים', renewal:'התחדשות עירונית' };
 /* שלושת המצבים של כל תוכנית: מה יש, מה מותר, מה מוצע */
@@ -302,7 +303,7 @@ function drawSteps(){
 }
 /* מבטים שמורים (ענת, 24.11.2026: "תאפשר לשמור מבטים חשובים"): המצלמה, המצב וההדמיה, נשמרים בתוכנית (layerReview.views) */
 function savedViews(){ const v = review().views || [];
-  return `<button class="ly-tg ly-ib" data-saveview="1" title="שמירת המבט הנוכחי" aria-label="שמירת מבט">${ic('pin')}</button>`
+  return `<button class="ly-tg ly-ib" data-saveview="1" title="שמירת המבט הנוכחי" aria-label="שמירת מבט">${ic('pin')}<span class="ly-il">שמירת מבט</span></button>`
     + (v.length ? `<select id="lyViews" class="ly-views" aria-label="מבטים שמורים"><option value="">מבטים (${v.length})</option>${v.map((x, i) => `<option value="${i}">${H(x.n)}</option>`).join('')}</select>` : ''); }
 function saveView(){ if(!S.api || !S.api.getCam) return; const r = review(); r.views = r.views || [];
   const n = (window.prompt('שם המבט', 'מבט ' + (r.views.length + 1)) || '').trim(); if(!n) return;
@@ -326,8 +327,8 @@ function drawProv(info){ const el = document.getElementById('lyProv'); if(!el ||
 function drawTools(){
   const el = document.getElementById('lyTools'); if(!el) return;
   const seg = (name, list, cur) => `<span class="ly-seg">${list.map((t, i) => `<button data-${name}="${i}" class="${i===cur?'on':''}">${H(t)}</button>`).join('')}</span>`;
-  const iseg = (name, list, cur) => `<span class="ly-seg">${list.map((t, i) => `<button data-${name}="${i}" class="ly-ib${i===cur?' on':''}" title="${H(t[1])}" aria-label="${H(t[1])}">${ic(t[0])}</button>`).join('')}</span>`;
-  const tg = (name, on, icon, label, title) => `<button class="ly-tg ly-ib${on?' on':''}" data-${name}="1" title="${H(label + (title ? ': ' + title : ''))}" aria-label="${H(label)}" aria-pressed="${!!on}">${ic(icon)}</button>`;
+  const iseg = (name, list, cur) => `<span class="ly-seg">${list.map((t, i) => `<button data-${name}="${i}" class="ly-ib${i===cur?' on':''}" title="${H(t[1])}" aria-label="${H(t[1])}">${ic(t[0])}<span class="ly-il">${H(IL[t[1]] || t[1])}</span></button>`).join('')}</span>`;
+  const tg = (name, on, icon, label, title) => `<button class="ly-tg ly-ib${on?' on':''}" data-${name}="1" title="${H(label + (title ? ': ' + title : ''))}" aria-label="${H(label)}" aria-pressed="${!!on}">${ic(icon)}<span class="ly-il">${H(label)}</span></button>`;
   const hh = Math.floor(S.hour), mm = Math.round((S.hour%1)*60), design = S.state==='design', model = S.mode==='model';
   el.innerHTML = (design ? `<span class="ly-grp">${iseg('mode', [['model', 'מודל תלת־ממדי'], ['draw', 'השרטוט המקורי']], model?0:1)}</span>` : '')
     + (model ? `<span class="ly-grp">${iseg('view', [['bird', 'מעוף הציפור'], ['top', 'מבט על'], ['eye', 'גובה עיניים']], ['home','top','eye'].indexOf(S.view))}${savedViews()}</span>
@@ -839,7 +840,11 @@ const CSS = `
 .pm-canvas.pm-render{filter:saturate(1.14) contrast(1.07) brightness(.98)}
 .pm-render-wrap::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 58%,rgba(20,24,28,.30) 100%)}
 @media (max-width:760px){.ly-mini{width:120px;height:120px}.ly-whelp{display:none}}
-.ly-ib{display:inline-flex !important;align-items:center;justify-content:center;width:24px;height:22px;padding:0 !important}
+.ly-ib{display:inline-flex !important;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:24px;height:auto;padding:1px 3px !important;background:none !important;line-height:1}
+.ly-ib .ly-il{font-size:9.5px;white-space:nowrap;color:inherit}
+.ly-seg button.ly-ib,.ly-tg.ly-ib,.ly-seg button.ly-ib.on,.ly-tg.ly-ib.on{background:none !important;padding:1px 3px !important}
+.ly-seg button.ly-ib.on,.ly-tg.ly-ib.on,.ly-tg.ly-ib[aria-pressed="true"]{color:#11998e !important}
+.ly-ib.on,.ly-ib[aria-pressed="true"]{color:#11998e !important;font-weight:700 !important}
 .ly-ib svg{display:block}
 .ly-grp b{color:var(--ink-soft);font-size:10.5px;font-weight:600}
 .ly-tools input[type=range]{width:96px;accent-color:var(--ink);height:14px}
