@@ -64,18 +64,31 @@ srv.listen(0, async () => {
     const txt = await pg.evaluate(() => document.getElementById('cityIntro').textContent);
     ok(!/דמרי|רבייב|איבריקה|ספיר התחדשות|\d{2}\.\d{2}\.\d{4}|\d{4}-\d{2}-\d{2}/.test(txt), `${vp.tag}: בדף הציבורי אין יזם ואין תאריך`);
     // לחיצה על נפח התחדשות: הזכויות של המגרש לפי טבלה 5, בעמודת הצד ולא על המודל (ענת, 04.12.2026)
-    await pg.$eval('#cityHome', e => e.click()); await pg.waitForTimeout(1800);
+    await pg.goto(`http://localhost:${port}/index.html`); await pg.waitForSelector('#cityIntro .cy-card', { timeout:40000 }).catch(() => {}); await pg.waitForTimeout(1800);   // טעינה נקייה: בטלפון דף התוכנית הקודם משנה את גודל הסצנה
     const rt = await pg.evaluate(async () => { const c = window._city, cv = c.canvas; c.setAuto(false); c.pause(true); await new Promise(q => setTimeout(q, 2500)); const r = cv.getBoundingClientRect(); let at = null;   // המצלמה נעצרת (damping) לפני הבחירה
       for(let y = r.top + 40; y < r.bottom - 20 && !at; y += 12) for(let x = r.left + 60; x < r.right - 20 && !at; x += 12){ const v = c.pickAt(x, y); if(v && v.kind === 'volume' && v.src === 'renewal') at = [x, y, v.plan, v.lot]; }
-      if(!at) return null; c.pause(false); const o = { clientX:at[0], clientY:at[1], bubbles:true, pointerId:1 };
-      cv.dispatchEvent(new PointerEvent('pointerdown', o)); cv.dispatchEvent(new PointerEvent('pointerup', o)); cv.dispatchEvent(new MouseEvent('click', o));
-      for(let i = 0; i < 40 && !document.querySelector('.cy-rights .cy-t5'); i++) await new Promise(q => setTimeout(q, 150));
+      if(!at) return null; const o = { clientX:at[0], clientY:at[1], bubbles:true, pointerId:1 };   // הלחיצה בעוד המודל עצור: בטלפון הסצנה משנה גודל כשעמודת הצד נסגרת
+      cv.dispatchEvent(new PointerEvent('pointerdown', o)); cv.dispatchEvent(new PointerEvent('pointerup', o)); cv.dispatchEvent(new MouseEvent('click', o)); c.pause(false);
+      for(let i = 0; i < 100 && !document.querySelector('.cy-rights .cy-t5'); i++) await new Promise(q => setTimeout(q, 150));
       const p = document.querySelector('.cy-rights'), sc = document.getElementById('cityScene').getBoundingClientRect(), sd = document.getElementById('citySide').getBoundingClientRect();
       return { plan:at[2], lot:at[3], rows:p ? p.querySelectorAll('.cy-t5 tr').length : 0, src:!!(p && /לפי התוכנית|המקור/.test(p.textContent)), apart:sd.width > 0 && (sd.left >= sc.right - 1 || sd.bottom <= sc.top + 1 || sd.top >= sc.bottom - 1) }; });
-    ok(rt && rt.rows >= 3 && rt.src && rt.apart, `${vp.tag}: לחיצה על נפח פותחת את טבלה 5 של המגרש, עם מקור, ליד המודל ולא עליו` + (rt ? ` (${rt.plan}, מגרש ${rt.lot}, ${rt.rows} שורות)` : ''));
+    ok(rt && rt.rows >= 3 && rt.src && rt.apart, `${vp.tag}: לחיצה על נפח פותחת את טבלה 5 של המגרש, עם מקור, ליד המודל ולא עליו` + (rt ? ` (${rt.plan}, מגרש ${rt.lot}, ${rt.rows} שורות)` : ""));
     if(shots) await pg.screenshot({ path:path.join(shots, `city-${vp.tag}-rights.png`) });
     await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);
     ok(!(await pg.$('.cy-rights')), `${vp.tag}: Esc סוגר את הזכויות`);
+    // מותר מול מבוקש (ענת, 07.12.2026): מבוקש מדומה בתיק 1913 (בלי כתיבה לענן), דף התוכנית, ואז מגרש
+    await pg.evaluate(() => { const p = livePlans().find(x => String(x.planNum || '').replace(/\D/g, '') === '1913'); const pl = (p.plots || []).find(x => x && x.num);
+      window._reqP = p; window._reqPl = pl; if(pl) pl.proposed = { floors:'99', height:'5' }; window.closeCity(); location.hash = '#city=1913&plan'; });
+    await pg.waitForSelector('#cityIntro .cy-lots [data-lr]', { timeout:40000 }).catch(() => {});
+    const rq = await pg.evaluate(async () => { const pl = window._reqPl, b = (pl && document.querySelector(`.cy-lots [data-lr="${pl.num}"]`)) || document.querySelector('.cy-lots [data-lr]'); if(!b) return null;
+      if(!pl){ const p = window._reqP; p.plots = (p.plots || []).concat([{ num:b.dataset.lr, proposed:{ floors:'99', height:'5' } }]); }   // בנתוני ברירת המחדל אין מגרשים בתיק
+      b.click(); for(let i = 0; i < 100 && !document.querySelector('.cy-rights .cy-vs'); i++) await new Promise(q => setTimeout(q, 150));
+      const p = document.querySelector('.cy-rights'); if(!p) return { lot:b.dataset.lr };
+      return { lot:b.dataset.lr, head:!!p.querySelector('.cy-vs thead'), q:[...p.querySelectorAll('td.cy-rq')].map(t => t.textContent).filter(t => t !== '—'), over:p.querySelectorAll('td.cy-over').length, note:/מבוקש:.*תב\/1913/.test(p.textContent) }; });
+    ok(rq && rq.head && rq.q.some(t => /99/.test(t)) && rq.over >= 1 && rq.note, `${vp.tag}: דף התוכנית, מגרש ${rq && rq.lot}: מותר מול מבוקש, חריגה מסומנת במילים` + (rq ? ` (${(rq.q || []).join(' | ')})` : ''));
+    if(shots) await pg.screenshot({ path:path.join(shots, `city-${vp.tag}-requested.png`) });
+    await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
+    ok(!!(await pg.$('#cityIntro .cy-file')) && !(await pg.$('.cy-rights')), `${vp.tag}: Esc מהזכויות חוזר לדף התוכנית`);
     // כלי הניווט: אייקונים בלי רקע, והשם כתוב מתחת
     const nv = await pg.evaluate(() => [...document.querySelectorAll('.cy-nav .cy-ib')].map(b => ({ l:(b.querySelector('.cy-l') || {}).textContent, bg:getComputedStyle(b).backgroundColor })));
     ok(nv.length >= 5 && nv.every(x => x.l && /rgba\(0, 0, 0, 0\)|transparent/.test(x.bg)), `${vp.tag}: ${nv.length} כלי ניווט, אייקון עם שם ובלי רקע: ${nv.map(x => x.l).join(', ')}`);

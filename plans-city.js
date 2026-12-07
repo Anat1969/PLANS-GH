@@ -408,21 +408,50 @@ function t5val(v){
   if(v && typeof v === 'object') return Object.entries(v).map(([k, x]) => `${H(T5_SUB[k] || T5_LBL[k] || k)}: ${x && typeof x === 'object' ? t5val(x) : t5val(x)}`).join('; ');
   return H(v);
 }
+/** המבוקש בתוכנית הבינוי (ענת, 07.12.2026: "כן", ליד המותר בטבלה 5). מהתיק: plots[].proposed (טופס האדריכל, לפי מגרש),
+    t5lots.rows (לפי מגרש ושימוש), ו-table5[שדה].proposed כשבתוכנית מגרש אחד. בלי יזם, בלי מועדים ובלי הערות */
+const REQ_PLOT = { units:'units', floors:'floors_above', height:'height_m', main:'main_above', parking:'parking' };
+const REQ_T5 = { units:'units', floors:'floors_above', height:'height_m', coverage:'coverage_pct', mainArea:'main_above', parking:'parking' };
+const num = v => { const n = parseFloat(String(v == null ? '' : v).replace(/[,%\s]/g, '')); return isFinite(n) ? n : null; };
+function requested(plan, lot){
+  const k = norm(plan), L = +lot, out = [];
+  plansList().forEach(p => {
+    const lots = lotList(p).concat((p.plots || []).map(x => +(x && x.num)).filter(Boolean));
+    if(norm(p.change) !== k || (lots.length && !lots.includes(L))) return;
+    const vals = {}, put = (key, v) => { const n = num(v); if(n != null && vals[key] == null) vals[key] = n; };
+    (p.plots || []).filter(x => x && +x.num === L && x.proposed).forEach(x => Object.entries(REQ_PLOT).forEach(([a, b]) => put(b, x.proposed[a])));
+    const R = p.t5lots && p.t5lots.rows || {}; Object.values(R).filter(r => r && +r.lot === L && r.proposed).forEach(r => Object.entries(r.proposed).forEach(([a, v]) => put(a, v)));
+    if(new Set(lots).size === 1 && p.table5) Object.entries(REQ_T5).forEach(([a, b]) => put(b, p.table5[a] && p.table5[a].proposed));
+    out.push({ pn:String(p.planNum || '').replace(/\s+/g, ''), vals });
+  });
+  return out;
+}
 function rightsHtml(v, P){
   const head = `<div class="cy-fnav"><b class="cy-rt">הזכויות לפי טבלה 5</b>${ib('', 'close', 'סגירה', 'סגירה (Esc)').replace('<button ', '<button data-rx="1" ')}</div>
     <div class="cy-name">תוכנית ${H(v.plan)}${v.lot ? `, מגרש ${H(v.lot)}` : ''}</div>
-    <div><small>${H((v.info && v.info.title) || '')}${v.info && v.info.title ? ' · ' : ''}${v.stage === 'planning' ? 'בתכנון' : 'מאושרת'}</small></div>`;
+    <div><small>${H((v.info && v.info.title) || '')}${v.info && v.info.title && v.stage ? ' · ' : ''}${!v.stage ? '' : v.stage === 'planning' ? 'בתכנון' : 'מאושרת'}</small></div>`;
   const rows = P && P.lots && P.lots[v.lot];
   if(!rows) return head + `<p class="cy-say">${v.src === 'taba' ? 'נפח של תב"ע מאושרת שאינה במודל ההתחדשות. הנפח הוא הערכה, ואין כאן טבלה 5 מפורטת.' : 'לא נמצאה שורה של טבלה 5 למגרש הזה.'}</p>
     <p class="cy-say cy-src">הנפח: עד ${N(Math.round(v.top))} מ' (הערכה).</p>`;
-  const body = rows.map(r => {
-    const keys = Object.keys(r).filter(k => !T5_SKIP.has(k)), known = T5.map(x => x[0]).filter(k => keys.includes(k)), rest = keys.filter(k => !T5_LBL[k]);
-    const tr = k => { const d = T5.find(x => x[0] === k), L = H(d ? d[1] : k), u = d && d[2] && typeof r[k] === 'number' ? (d[2] === '%' ? '%' : ' ' + d[2]) : '';
-      return typeof r[k] === 'string' && r[k].length > 36 ? `<tr class="cy-long"><td colspan="2"><span>${L}</span>${t5val(r[k])}</td></tr>` : `<tr><th>${L}</th><td>${t5val(r[k])}${u}</td></tr>`; };
-    return `${rows.length > 1 && r.use ? `<h4>${H(r.use)}</h4>` : ''}<table class="cy-t5"><tbody>${known.concat(rest).map(tr).join('')}</tbody></table>
+  const RQ = requested(v.plan, v.lot), Q = RQ.find(x => Object.keys(x.vals).length) || RQ[0], QV = Q ? Q.vals : null;
+  const unit = (k, x) => { const d = T5.find(y => y[0] === k); return d && d[2] && typeof x === 'number' ? (d[2] === '%' ? '%' : ' ' + d[2]) : ''; };
+  const body = rows.map((r, ri) => {
+    const keys = Object.keys(r).filter(k => !T5_SKIP.has(k)), extra = QV && ri === 0 ? Object.keys(QV).filter(k => !keys.includes(k)) : [];
+    const all = keys.concat(extra), known = T5.map(x => x[0]).filter(k => all.includes(k)), rest = all.filter(k => !T5_LBL[k]);
+    const qcell = k => { if(!QV || ri) return ''; const q = QV[k]; if(q == null) return '<td class="cy-rq cy-none">—</td>';
+      const a = typeof r[k] === 'number' ? r[k] : null, over = a != null && q > a + 1e-9;
+      return `<td class="cy-rq${over ? ' cy-over' : ''}">${N(q)}${unit(k, q) || unit(k, r[k])}${over ? '<small>מעל המותר</small>' : ''}</td>`; };
+    const tr = k => { const d = T5.find(x => x[0] === k), L = H(d ? d[1] : k), has = k in r;
+      if(has && typeof r[k] === 'string' && r[k].length > 36) return `<tr class="cy-long"><td colspan="${QV && !ri ? 3 : 2}"><span>${L}</span>${t5val(r[k])}</td></tr>`;
+      return `<tr><th>${L}</th><td>${has ? t5val(r[k]) + unit(k, r[k]) : '—'}</td>${qcell(k)}</tr>`; };
+    const thead = QV && !ri ? `<thead><tr><th></th><th>מותר</th><th class="cy-rq">מבוקש</th></tr></thead>` : '';
+    return `${rows.length > 1 && r.use ? `<h4>${H(r.use)}</h4>` : ''}<table class="cy-t5${QV && !ri ? ' cy-vs' : ''}">${thead}<tbody>${known.concat(rest).sort((a, b) => (QV && !ri ? (QV[b] != null) - (QV[a] != null) : 0)).map(tr).join('')}</tbody></table>
       ${r.ref ? `<p class="cy-src"><b>לפי התוכנית:</b> ${H(r.ref)}</p>` : ''}`; }).join('');
   const url = 'https://ashdod-ma-nivne.vercel.app/plan/' + encodeURIComponent(String(v.plan).replace(/\s+/g, '').replace(/\//g, '-'));
-  return head + body + `<p class="cy-src">המקור: ${H(P.source)}${P.from === 'plan_models' ? ' (סיכום של טבלה 5, לא השורה המלאה)' : ''}.</p>
+  const qnote = !RQ.length ? '' : QV && Object.keys(QV).length
+    ? `<p class="cy-src"><b>מבוקש:</b> בתוכנית הבינוי ${H(Q.pn)}, מהטופס שהאדריכל הגיש לעירייה. ${Object.keys(QV).length < 3 ? 'הוגשו רק חלק מהערכים. ' : ''}לא החלטה של הוועדה.</p>`
+    : `<p class="cy-src"><b>מבוקש:</b> תוכנית הבינוי ${H(RQ.map(x => x.pn).join(', '))} חלה על המגרש, ועוד לא הוגשו בה ערכים מבוקשים.</p>`;
+  return head + body + qnote + `<p class="cy-src">המקור: ${H(P.source)}${P.from === 'plan_models' ? ' (סיכום של טבלה 5, לא השורה המלאה)' : ''}.</p>
     <div class="cy-row"><a class="cy-go" href="${url}" target="_blank" rel="noopener">עמוד התוכנית ב"מה נבנה סביבי"</a></div>`;
 }
 
@@ -549,6 +578,14 @@ async function open(){
       <p class="cy-say">${H(sentence(x) || (x.fs.length ? '' : !x.c ? 'אין עדיין מיקום על המפה.' : 'בלי נפח במקור. מוצג המגרש בלבד.'))}</p><p class="cy-say cy-purpose"></p>
       <div class="cy-row"><button class="cy-ghost" data-pp="only" aria-pressed="${!!st.only}" title="שאר העיר כרקע שקוף, והתוכנית לבד">רק התוכנית</button><button class="cy-ghost" data-share="${i}">שיתוף</button></div>
       <div class="cy-row">${hasModel(x) ? `<button class="cy-go" data-pp="model" title="המודל של תוכנית הבינוי: שכבות, הליכה והדמיה">המודל המפורט</button>` : ''}<button class="${hasModel(x) ? 'cy-ghost' : 'cy-go'}" data-pp="file" title="כרטיס התוכנית וחוות הדעת">התיק המלא</button></div>`;
+    rightsData().then(D => { if(cur !== i) return; const K = Object.keys(D.plans || {}), key = K.find(q => norm(q) === norm(p.change)) || K.find(q => norm(q) === norm(x.taba)); if(!key) return;
+      let lots = [...new Set(lotList(p).concat((p.plots || []).map(y => +(y && y.num)).filter(Boolean)))].filter(l => D.plans[key].lots[l]);
+      if(!lots.length) lots = [...new Set(x.fs.map(y => +y.lot))].filter(l => D.plans[key].lots[l]).sort((a, b) => a - b);   // בלי מגרש בתיק: המגרשים של הנפחים שלה
+      lots = lots.slice(0, 12); if(!lots.length) return;
+      const row = document.createElement('div'); row.className = 'cy-row cy-lots';
+      row.innerHTML = `<small>מותר מול מבוקש, לפי טבלה 5:</small>` + lots.map(l => `<button class="cy-ghost" data-lr="${l}" title="הזכויות של מגרש ${l} בתב"ע ${H(key)}, ומה שהוגש בתוכנית הבינוי">מגרש ${l}</button>`).join('');
+      row.onclick = e => { const b = e.target.closest('[data-lr]'); if(b) showRights({ plan:key, lot:b.dataset.lr, from:i }); };
+      f.appendChild(row); });
     try{ history.replaceState(null, '', '#city=' + pnum(p) + '&plan'); }catch(e){}
     if(window.planStreetName) window.planStreetName(p).then(ch => { const q = f.querySelector('.cy-name'); if(ch && q && cur === i) q.textContent = window.projName(p); });
     purposeOf(p).then(t => { const q = f.querySelector('.cy-purpose'); if(q && cur === i && t) q.textContent = 'מטרת התב"ע: ' + t; });
@@ -579,12 +616,14 @@ async function open(){
     if(v.kind === 'plan'){ planPage(it.indexOf(v.it)); return; }
     showRights(v); });
   st.canvas.addEventListener('pointerdown', () => setTimeout(rotSync, 0));
-  let RIGHTS = null;
-  const rightsData = () => RIGHTS || (RIGHTS = fetch('data/renewal-rights.json?v=1204a').then(r => r.json()).catch(() => ({ plans:{} })));
+  let RIGHTS = null, back = -1;
+  const rightsData = () => RIGHTS || (RIGHTS = fetch('data/renewal-rights.json?v=1207a').then(r => r.json()).catch(() => ({ plans:{} })));
   function closeRights(silent){ const r = ov.querySelector('.cy-rights'); if(r) r.remove(); st.highlight(null); if(silent) return;
+    if(back >= 0){ const k = back; back = -1; planPage(k); return; }
     if(cur >= 0) planPage(cur); else side.hidden = !side.children.length; }
   async function showRights(v){
     st.highlight(v); st.setAuto(false); rotSync();
+    back = v.from != null ? v.from : -1;
     if(cur >= 0){ cur = -1; ov.classList.remove('cy-plan'); ov.querySelector('.cy-file')?.remove(); }
     let r = ov.querySelector('.cy-rights'); if(!r){ r = document.createElement('section'); r.className = 'cy-rights'; r.setAttribute('aria-label', 'הזכויות לפי טבלה 5'); side.appendChild(r); }
     side.hidden = false; r.innerHTML = '<p class="cy-say">טוען את טבלה 5</p>';
